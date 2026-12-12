@@ -1,0 +1,333 @@
+// Combat rules for Emberfall, with no DOM in sight: state in, events out. render.js
+// and fx.js turn the event list into motion; the Node tests drive whole fights
+// through these same functions with a simple autopilot.
+
+import { cardDef, makeCard } from './cards.js';
+import { ENEMY_LIBRARY, encounterFor, makeEnemy } from './enemies.js';
+import { shuffled } from './rng.js';
+import { heal, hurtOutsideCombat } from './state.js';
+
+export const BASE_ENERGY = 3;
+export const HAND_SIZE = 5;
+export const MAX_HAND = 10;
+
+/** Open a fight in a room of the given kind ('battle' | 'elite' | 'boss'). */
+export function startCombat(run, kind, row) {
+  const combat = {
+    kind, row,
+    enemies: encounterFor(run.rng, row, kind).map((id) => makeEnemy(run.rng, id, row)),
+    drawPile: shuffled(run.rng, run.deck.slice()),
+    hand: [], discardPile: [], exhaustPile: [],
+    energy: 0, block: 0,
+    statuses: { fury: 0, doused: 0, exposed: 0, smolder: 0 },
+    powers: { obsidian: 0, titan: 0, kiln: 0, pyre: 0 },
+    turn: 0, firstAttackDone: false, over: null, events: [],
+  };
+  run.combat = combat;
+  if (run.relics.includes('ashwoodShield')) gainBlock(run, combat, 'player', 8);
+  if (run.relics.includes('whetstone')) combat.statuses.fury += 1;
+  if (run.relics.includes('smolderingEye')) {
+    for (const enemy of combat.enemies) enemy.statuses.smolder += 2;
+  }
+  for (const enemy of combat.enemies) chooseIntent(run, combat, enemy);
+  startPlayerTurn(run, combat);
+  return combat;
+}
+
+function chooseIntent(run, combat, enemy) {
+  enemy.intent = ENEMY_LIBRARY[enemy.id].chooseMove(run.rng, enemy);
+}
+
+/** What an intent will do, as a short label and the number to show beside its icon. */
+export function intentView(enemy) {
+  const move = enemy.intent;
+  if (!move) return { icon: 'question', label: '???', amount: '' };
+  const fury = enemy.statuses.fury;
+  switch (move.kind) {
+    case 'attack': {
+      const perHit = move.amount + fury;
+      const times = move.times || 1;
+      return {
+        icon: 'sword',
+        label: times > 1 ? `Attacks for ${perHit} × ${times}` : `Attacks for ${perHit}`,
+        amount: times > 1 ? `${perHit}×${times}` : `${perHit}`,
+      };
+    }
+    case 'block': return { icon: 'shield', label: `Gains ${move.amount} Block`, amount: `${move.amount}` };
+    case 'guard': return { icon: 'shield', label: `Gains ${move.amount} Block`, amount: `${move.amount}` };
+    case 'buff': return { icon: 'fury', label: `Gains ${move.amount} Fury`, amount: `+${move.amount}` };
+    case 'douse': return { icon: 'douse', label: `Applies ${move.amount} Doused to you`, amount: `${move.amount}` };
+    case 'smolder': return { icon: 'flame', label: `Applies ${move.amount} Smolder to you`, amount: `${move.amount}` };
+    case 'soot': return { icon: 'soot', label: 'Shuffles Soot into your discard', amount: `${move.amount}` };
+    case 'summon': return { icon: 'summon', label: 'Summons an Ash Imp', amount: '' };
+    default: return { icon: 'question', label: '???', amount: '' };
+  }
+}
+
+/** Attack damage after Fury, Doused and Exposed have had their say. */
+export function attackDamage(base, attacker, defender) {
+  let amount = base + (attacker.fury || 0);
+  if (attacker.doused > 0) amount = Math.floor(amount * 0.75);
+  if (defender.exposed > 0) amount = Math.floor(amount * 1.5);
+  return Math.max(0, amount);
+}
+
+function gainBlock(run, combat, who, amount) {
+  if (who === 'player') combat.block += amount;
+  else who.block += amount;
+  combat.events.push({ type: 'block', who: who === 'player' ? 'player' : combat.enemies.indexOf(who), amount });
+}
+
+function damageEnemy(run, combat, enemy, rawAmount, isAttack) {
+  if (!enemy.alive) return;
+  const amount = isAttack ? attackDamage(rawAmount, combat.statuses, enemy.statuses) : rawAmount;
+  const blocked = Math.min(enemy.block, amount);
+  enemy.block -= blocked;
+  const dealt = amount - blocked;
+  enemy.hp -= dealt;
+  combat.events.push({ type: 'damage', who: combat.enemies.indexOf(enemy), amount: dealt, blocked, isAttack });
+  if (enemy.hp <= 0) {
+    enemy.hp = 0;
+    enemy.alive = false;
+    run.stats.kills += 1;
+    combat.events.push({ type: 'death', who: combat.enemies.indexOf(enemy) });
+  }
+  checkCombatEnd(run, combat);
+}
+
+function damagePlayer(run, combat, rawAmount, isAttack, attacker) {
+  if (combat.over) return;
+  const amount = isAttack ? attackDamage(rawAmount, attacker.statuses, combat.statuses) : rawAmount;
+  const blocked = Math.min(combat.block, amount);
+  combat.block -= blocked;
+  const dealt = amount - blocked;
+  run.hp -= dealt;
+  combat.events.push({ type: 'damage', who: 'player', amount: dealt, blocked, isAttack });
+  if (run.hp <= 0) {
+    run.hp = 1; // hurtOutsideCombat applies the feather / defeat from here
+    if (hurtOutsideCombat(run, 1)) {
+      combat.over = 'lost';
+      combat.events.push({ type: 'defeat' });
+    } else {
+      combat.events.push({ type: 'revive', amount: run.hp });
+    }
+  }
+}
+
+function checkCombatEnd(run, combat) {
+  if (combat.over) return;
+  if (combat.enemies.every((enemy) => !enemy.alive)) {
+    combat.over = 'won';
+    combat.events.push({ type: 'victory' });
+  }
+}
+
+/** Draw cards, reshuffling the discard pile when the draw pile runs dry. */
+export function drawCards(run, combat, count) {
+  let drawn = 0;
+  while (drawn < count && combat.hand.length < MAX_HAND) {
+    if (combat.drawPile.length === 0) {
+      if (combat.discardPile.length === 0) break;
+      combat.drawPile = shuffled(run.rng, combat.discardPile);
+      combat.discardPile = [];
+      combat.events.push({ type: 'shuffle' });
+    }
+    combat.hand.push(combat.drawPile.pop());
+    drawn += 1;
+  }
+  if (drawn > 0) combat.events.push({ type: 'draw', amount: drawn });
+  return drawn;
+}
+
+/** Begin the knight's turn: burn, powers, energy, draw. */
+export function startPlayerTurn(run, combat) {
+  combat.turn += 1;
+  run.stats.turns += 1;
+  combat.block = 0;
+  if (combat.statuses.smolder > 0) {
+    const burn = combat.statuses.smolder;
+    combat.statuses.smolder -= 1;
+    combat.events.push({ type: 'burn', who: 'player', amount: burn });
+    damagePlayer(run, combat, burn, false, null);
+    if (combat.over) return;
+  }
+  if (combat.powers.obsidian > 0) gainBlock(run, combat, 'player', combat.powers.obsidian);
+  if (combat.powers.pyre > 0) combat.statuses.fury += combat.powers.pyre;
+  if (combat.powers.titan > 0) {
+    for (const enemy of combat.enemies) damageEnemy(run, combat, enemy, combat.powers.titan, false);
+    if (combat.over) return;
+  }
+  combat.energy = BASE_ENERGY + combat.powers.kiln;
+  if (combat.turn === 1 && run.relics.includes('emberCharm')) combat.energy += 1;
+  let draw = HAND_SIZE + combat.powers.kiln;
+  if (combat.turn === 1 && run.relics.includes('cinderBoots')) draw += 1;
+  drawCards(run, combat, draw);
+  combat.events.push({ type: 'turnStart', amount: combat.turn });
+}
+
+/** Can this hand card be played right now (ignoring target choice)? */
+export function playable(combat, card) {
+  const def = cardDef(card);
+  return !combat.over && !def.unplayable && def.cost <= combat.energy;
+}
+
+/**
+ * Play the hand card at `handIndex` at the enemy at `targetIndex` (for cards that
+ * need one). Returns true when the card was played.
+ */
+export function playCard(run, combat, handIndex, targetIndex = -1) {
+  const card = combat.hand[handIndex];
+  if (!card || !playable(combat, card)) return false;
+  const def = cardDef(card);
+  const target = def.target === 'enemy' ? combat.enemies[targetIndex] : null;
+  if (def.target === 'enemy' && (!target || !target.alive)) return false;
+
+  combat.energy -= def.cost;
+  combat.hand.splice(handIndex, 1);
+  run.stats.cardsPlayed += 1;
+  combat.events.push({ type: 'play', cardId: card.id });
+
+  for (const effect of def.effects) applyEffect(run, combat, def, effect, target);
+
+  if (def.type === 'power' || def.exhaust) combat.exhaustPile.push(card);
+  else combat.discardPile.push(card);
+  checkCombatEnd(run, combat);
+  return true;
+}
+
+function applyEffect(run, combat, def, effect, target) {
+  const living = () => combat.enemies.filter((enemy) => enemy.alive);
+  if (effect.deal !== undefined) {
+    const times = effect.times || 1;
+    for (let hit = 0; hit < times && target.alive; hit += 1) {
+      let amount = effect.deal;
+      if (def.type === 'attack' && !combat.firstAttackDone && run.relics.includes('glassDagger')) amount += 6;
+      damageEnemy(run, combat, target, amount, true);
+    }
+    if (def.type === 'attack') combat.firstAttackDone = true;
+  }
+  if (effect.dealAll !== undefined) {
+    let amount = effect.dealAll;
+    if (!combat.firstAttackDone && run.relics.includes('glassDagger')) amount += 6;
+    for (const enemy of living()) damageEnemy(run, combat, enemy, amount, true);
+    combat.firstAttackDone = true;
+  }
+  if (effect.dealPlusSmolder) {
+    const [base, per] = effect.dealPlusSmolder;
+    damageEnemy(run, combat, target, base + per * target.statuses.smolder, true);
+    combat.firstAttackDone = true;
+  }
+  if (effect.block) gainBlock(run, combat, 'player', effect.block);
+  if (effect.draw) drawCards(run, combat, effect.draw);
+  if (effect.energy) combat.energy += effect.energy;
+  if (effect.heal) {
+    const healed = heal(run, effect.heal);
+    combat.events.push({ type: 'heal', who: 'player', amount: healed });
+  }
+  if (effect.smolder && target) addStatus(combat, target, 'smolder', effect.smolder);
+  if (effect.smolderAll) for (const enemy of living()) addStatus(combat, enemy, 'smolder', effect.smolderAll);
+  if (effect.exposed && target) addStatus(combat, target, 'exposed', effect.exposed);
+  if (effect.exposedAll) for (const enemy of living()) addStatus(combat, enemy, 'exposed', effect.exposedAll);
+  if (effect.dousedAll) for (const enemy of living()) addStatus(combat, enemy, 'doused', effect.dousedAll);
+  if (effect.fury) {
+    combat.statuses.fury += effect.fury;
+    combat.events.push({ type: 'status', who: 'player', kind: 'fury', amount: effect.fury });
+  }
+  if (effect.power) {
+    combat.powers[effect.power] += effect.amount;
+    combat.events.push({ type: 'power', kind: effect.power, amount: effect.amount });
+  }
+}
+
+function addStatus(combat, enemy, kind, amount) {
+  enemy.statuses[kind] += amount;
+  combat.events.push({ type: 'status', who: combat.enemies.indexOf(enemy), kind, amount });
+}
+
+/** End the knight's turn; the enemies burn, act on their intents, and re-intend. */
+export function endTurn(run, combat) {
+  if (combat.over) return;
+  for (const card of combat.hand) {
+    if (cardDef(card).ethereal) combat.exhaustPile.push(card);
+    else combat.discardPile.push(card);
+  }
+  combat.hand = [];
+  if (combat.statuses.exposed > 0) combat.statuses.exposed -= 1;
+  if (combat.statuses.doused > 0) combat.statuses.doused -= 1;
+  combat.events.push({ type: 'turnEnd' });
+
+  const acting = combat.enemies.filter((enemy) => enemy.alive);
+  for (const enemy of acting) {
+    if (combat.over) return;
+    if (!enemy.alive) continue;
+    enemy.block = 0;
+    if (enemy.statuses.smolder > 0) {
+      const burn = enemy.statuses.smolder;
+      enemy.statuses.smolder -= 1;
+      combat.events.push({ type: 'burn', who: combat.enemies.indexOf(enemy), amount: burn });
+      damageEnemy(run, combat, enemy, burn, false);
+      if (!enemy.alive || combat.over) continue;
+    }
+    executeIntent(run, combat, enemy);
+    enemy.turn += 1;
+    if (enemy.statuses.exposed > 0) enemy.statuses.exposed -= 1;
+    if (enemy.statuses.doused > 0) enemy.statuses.doused -= 1;
+    if (enemy.alive) chooseIntent(run, combat, enemy);
+  }
+  if (!combat.over) startPlayerTurn(run, combat);
+}
+
+function executeIntent(run, combat, enemy) {
+  const move = enemy.intent;
+  if (!move) return;
+  combat.events.push({ type: 'enemyAct', who: combat.enemies.indexOf(enemy), kind: move.kind });
+  switch (move.kind) {
+    case 'attack': {
+      const times = move.times || 1;
+      for (let hit = 0; hit < times && !combat.over; hit += 1) {
+        damagePlayer(run, combat, move.amount, true, enemy);
+      }
+      break;
+    }
+    case 'block':
+    case 'guard':
+      gainBlock(run, combat, enemy, move.amount);
+      break;
+    case 'buff':
+      enemy.statuses.fury += move.amount;
+      combat.events.push({ type: 'status', who: combat.enemies.indexOf(enemy), kind: 'fury', amount: move.amount });
+      break;
+    case 'douse':
+      combat.statuses.doused += move.amount;
+      combat.events.push({ type: 'status', who: 'player', kind: 'doused', amount: move.amount });
+      break;
+    case 'smolder':
+      combat.statuses.smolder += move.amount;
+      combat.events.push({ type: 'status', who: 'player', kind: 'smolder', amount: move.amount });
+      break;
+    case 'soot':
+      for (let i = 0; i < move.amount; i += 1) combat.discardPile.push(makeCard('soot'));
+      combat.events.push({ type: 'soot', amount: move.amount });
+      break;
+    case 'summon': {
+      if (combat.enemies.filter((e) => e.alive).length < 3) {
+        const imp = makeEnemy(run.rng, 'ashImp', combat.row);
+        chooseIntent(run, combat, imp);
+        combat.enemies.push(imp);
+        combat.events.push({ type: 'summon', who: combat.enemies.length - 1 });
+      } else {
+        enemy.statuses.fury += 2;
+      }
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+/** Drain the events since the last call, for sound and floating numbers. */
+export function takeEvents(combat) {
+  const events = combat.events;
+  combat.events = [];
+  return events;
+}
