@@ -10,6 +10,10 @@
 //   smolder / smolderAll, exposed, doused / dousedAll   status stacks
 //   fury                permanent +damage on attacks this combat
 //   power               a lasting power: 'obsidian' | 'titan' | 'kiln'
+//   kindling            stoke the Kindling meter toward an empowered next card
+//
+// Kindling (combat.js): the 3rd card each turn is empowered (+4 damage/Block/heal,
+// or +1 draw on a pure draw card), so cheap setup cards are combo pieces.
 
 export const CARD_LIBRARY = {
   // --- the starting deck -------------------------------------------------
@@ -80,6 +84,16 @@ export const CARD_LIBRARY = {
     text: 'Draw 2 cards. Exhaust.', effects: [{ draw: 2 }],
     upgradedText: 'Draw 3 cards. Exhaust.', upgradedEffects: [{ draw: 3 }],
   },
+  cinderChain: {
+    name: 'Cinder Chain', cost: 1, type: 'attack', rarity: 'common', target: 'enemy', art: 'lash',
+    text: 'Deal 5 damage. Draw 1 card.', effects: [{ deal: 5 }, { draw: 1 }],
+    upgradedText: 'Deal 7 damage. Draw 1 card.', upgradedEffects: [{ deal: 7 }, { draw: 1 }],
+  },
+  emberDance: {
+    name: 'Ember Dance', cost: 0, type: 'skill', rarity: 'common', target: 'self', art: 'wind',
+    text: 'Gain 3 Block. Stoke Kindling.', effects: [{ block: 3 }, { kindling: 1 }],
+    upgradedText: 'Gain 5 Block. Stoke Kindling.', upgradedEffects: [{ block: 5 }, { kindling: 1 }],
+  },
 
   // --- uncommon ----------------------------------------------------------
   wildfire: {
@@ -123,6 +137,16 @@ export const CARD_LIBRARY = {
     upgradedCost: 0,
     upgradedText: 'Gain 1 Energy. Draw 1 card.', upgradedEffects: [{ energy: 1 }, { draw: 1 }],
   },
+  kindledSurge: {
+    name: 'Kindled Surge', cost: 0, type: 'skill', rarity: 'uncommon', target: 'self', art: 'nova', exhaust: true,
+    text: 'Draw 1 card. Stoke Kindling twice. Exhaust.', effects: [{ draw: 1 }, { kindling: 2 }],
+    upgradedText: 'Draw 2 cards. Stoke Kindling twice. Exhaust.', upgradedEffects: [{ draw: 2 }, { kindling: 2 }],
+  },
+  chainPyre: {
+    name: 'Chain Pyre', cost: 1, type: 'attack', rarity: 'uncommon', target: 'all', art: 'wildfire',
+    text: 'Deal 5 damage to ALL enemies. Apply 1 Smolder to ALL.', effects: [{ dealAll: 5 }, { smolderAll: 1 }],
+    upgradedText: 'Deal 7 damage to ALL enemies. Apply 2 Smolder to ALL.', upgradedEffects: [{ dealAll: 7 }, { smolderAll: 2 }],
+  },
 
   // --- rare --------------------------------------------------------------
   phoenixDive: {
@@ -151,6 +175,11 @@ export const CARD_LIBRARY = {
     text: 'Deal 14 damage. Apply 3 Exposed.', effects: [{ deal: 14 }, { exposed: 3 }],
     upgradedText: 'Deal 18 damage. Apply 3 Exposed.', upgradedEffects: [{ deal: 18 }, { exposed: 3 }],
   },
+  crownOfCinders: {
+    name: 'Crown of Cinders', cost: 2, type: 'power', rarity: 'rare', target: 'self', art: 'crown',
+    text: 'Power: start each turn with Kindling stoked. Gain 1 Fury.', effects: [{ fury: 1 }, { power: 'crown', amount: 1 }],
+    upgradedText: 'Power: start each turn with Kindling stoked. Gain 2 Fury.', upgradedEffects: [{ fury: 2 }, { power: 'crown', amount: 1 }],
+  },
 
   // --- status clog -------------------------------------------------------
   soot: {
@@ -162,9 +191,9 @@ export const CARD_LIBRARY = {
 
 /** Card ids a reward or shop can offer, by rarity. */
 export const DRAFT_POOL = {
-  common: ['flareLash', 'twinFangs', 'smokeVeil', 'cinderStep', 'sparkVolley', 'bellowsBreath', 'charcoalFeast', 'scorchedEarth', 'emberWard', 'lastLantern'],
-  uncommon: ['wildfire', 'moltenRiposte', 'heatMirage', 'forgeBlessing', 'obsidianSkin', 'pyreHeart', 'cinderNova', 'secondWind'],
-  rare: ['phoenixDive', 'ashenTitan', 'heartOfTheKiln', 'secondDawn', 'executionersBrand'],
+  common: ['flareLash', 'twinFangs', 'smokeVeil', 'cinderStep', 'sparkVolley', 'bellowsBreath', 'charcoalFeast', 'scorchedEarth', 'emberWard', 'lastLantern', 'cinderChain', 'emberDance'],
+  uncommon: ['wildfire', 'moltenRiposte', 'heatMirage', 'forgeBlessing', 'obsidianSkin', 'pyreHeart', 'cinderNova', 'secondWind', 'kindledSurge', 'chainPyre'],
+  rare: ['phoenixDive', 'ashenTitan', 'heartOfTheKiln', 'secondDawn', 'executionersBrand', 'crownOfCinders'],
 };
 
 let nextUid = 1;

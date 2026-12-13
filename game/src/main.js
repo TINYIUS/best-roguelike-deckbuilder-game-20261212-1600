@@ -83,6 +83,11 @@ function playEvents() {
         floatText(stage, anchorFor('player'), 'Power!', 'status');
         sfx('draft');
         break;
+      case 'kindled':
+        floatText(stage, anchorFor('player'), `KINDLED +${event.amount}!`, 'status');
+        emberBurst(stage, anchorFor('player'), 18);
+        sfx('bigHit');
+        break;
       case 'death':
         emberBurst(stage, anchor, 30);
         shakeStage(stage, 2);
@@ -258,7 +263,7 @@ const actions = {
     render();
   },
   restHeal() {
-    const healed = heal(run, Math.floor(run.maxHp * 0.3));
+    const healed = heal(run, Math.floor(run.maxHp * 0.35));
     toast(`You rest by the fire and heal ${healed} HP.`);
     sfx('heal');
     run.screen = 'map';

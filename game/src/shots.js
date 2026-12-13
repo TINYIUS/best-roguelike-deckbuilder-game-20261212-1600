@@ -14,12 +14,14 @@ function dressMidClimb(run) {
   run.deck.push(
     makeCard('wildfire', true), makeCard('cinderNova'), makeCard('obsidianSkin'),
     makeCard('twinFangs'), makeCard('smokeVeil', true), makeCard('forgeBlessing'),
-    makeCard('lastLantern'), makeCard('heatMirage'),
+    makeCard('lastLantern'), makeCard('heatMirage'), makeCard('cinderChain'),
+    makeCard('kindledSurge'), makeCard('chainPyre'),
   );
   gainRelic(run, 'emberCharm');
   gainRelic(run, 'ironLantern');
   gainRelic(run, 'smolderingEye');
-  run.hp = 54;
+  gainRelic(run, 'bellowsHeart');
+  run.hp = 58;
   run.gold = 137;
   run.floor = 6;
   run.stats.kills = 11;
@@ -46,13 +48,15 @@ function stageCover(run) {
   wraith.hp = 15;
   wraith.intent = { kind: 'douse', amount: 1 };
   combat.hand = [
-    makeCard('wildfire', true), makeCard('emberSlash'), makeCard('ashenGuard'),
-    makeCard('cinderNova'), makeCard('lastLantern'),
+    makeCard('cinderChain'), makeCard('wildfire', true), makeCard('ashenGuard'),
+    makeCard('cinderNova'), makeCard('emberDance'),
   ];
-  combat.drawPile = combat.drawPile.slice(0, 8);
+  combat.drawPile = combat.drawPile.slice(0, 9);
   combat.discardPile = [makeCard('twinFangs'), makeCard('kindle'), makeCard('smokeVeil', true)];
   combat.energy = 2;
   combat.block = 9;
+  combat.kindling = 2;
+  combat.cardsThisTurn = 2;
   combat.statuses.fury = 2;
   combat.powers.obsidian = 4;
   combat.turn = 3;
@@ -87,7 +91,7 @@ function stageReward(run) {
     kind: 'elite',
     gold: 34,
     relicId: 'glassDagger',
-    choices: [makeCard('phoenixDive'), makeCard('pyreHeart'), makeCard('sparkVolley', true)],
+    choices: [makeCard('phoenixDive'), makeCard('crownOfCinders'), makeCard('chainPyre', true)],
   };
   return [];
 }
@@ -109,16 +113,19 @@ function stageBoss(run) {
   imp.intent = { kind: 'attack', amount: 6 };
   combat.enemies.push(imp);
   combat.hand = [
-    makeCard('phoenixDive'), makeCard('ashenGuard'), makeCard('wildfire', true),
-    makeCard('secondWind'), makeCard('emberSlash'),
+    makeCard('emberDance'), makeCard('phoenixDive'), makeCard('wildfire', true),
+    makeCard('secondWind'), makeCard('cinderChain'),
   ];
-  combat.drawPile = combat.drawPile.slice(0, 11);
+  combat.drawPile = combat.drawPile.slice(0, 12);
   combat.discardPile = [makeCard('cinderNova'), makeCard('kindle'), makeCard('soot')];
   combat.energy = 3;
   combat.block = 5;
+  combat.kindling = 2;
+  combat.cardsThisTurn = 2;
   combat.statuses.fury = 3;
   combat.powers.titan = 7;
   combat.powers.obsidian = 4;
+  combat.powers.crown = 1;
   combat.turn = 5;
   run.screen = 'combat';
   return [{ anchor: 'enemy-0', text: '-18', kind: 'damage' }];

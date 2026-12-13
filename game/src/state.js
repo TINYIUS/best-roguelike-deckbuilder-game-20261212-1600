@@ -11,12 +11,13 @@ import { unownedRelics } from './relics.js';
 export function newRun(seed) {
   const rng = makeRng(seed);
   const deck = [];
-  for (let i = 0; i < 5; i += 1) deck.push(makeCard('emberSlash'));
+  for (let i = 0; i < 4; i += 1) deck.push(makeCard('emberSlash'));
   for (let i = 0; i < 4; i += 1) deck.push(makeCard('ashenGuard'));
+  deck.push(makeCard('kindle'));
   deck.push(makeCard('kindle'));
   return {
     seed, rng,
-    hp: 72, maxHp: 72, gold: 60,
+    hp: 76, maxHp: 76, gold: 75,
     deck, relics: [], featherUsed: false,
     map: generateMap(rng),
     currentNodeId: null, floor: 0,
@@ -69,8 +70,8 @@ export function randomRelic(run) {
 
 function draftRarity(run, elite) {
   const rollValue = run.rng();
-  if (rollValue < (elite ? 0.25 : 0.08)) return 'rare';
-  if (rollValue < (elite ? 0.65 : 0.38)) return 'uncommon';
+  if (rollValue < (elite ? 0.35 : 0.12)) return 'rare';
+  if (rollValue < (elite ? 0.75 : 0.45)) return 'uncommon';
   return 'common';
 }
 
@@ -88,9 +89,9 @@ export function draftChoices(run, count, elite = false) {
 
 /** Gold a won room pays out. */
 export function goldReward(run, kind) {
-  if (kind === 'elite') return randInt(run.rng, 28, 38);
+  if (kind === 'elite') return randInt(run.rng, 34, 46);
   if (kind === 'boss') return 0;
-  return randInt(run.rng, 12, 24);
+  return randInt(run.rng, 16, 30);
 }
 
 /** Shop prices, softened by the Gilded Coal. */
@@ -108,8 +109,8 @@ export function stockShop(run) {
   const relicId = randomRelic(run);
   return {
     cards,
-    relic: relicId ? { id: relicId, price: shopPrice(run, 150), sold: false } : null,
-    removalPrice: shopPrice(run, 75),
+    relic: relicId ? { id: relicId, price: shopPrice(run, 130), sold: false } : null,
+    removalPrice: shopPrice(run, 60),
     removalUsed: false,
   };
 }
@@ -117,7 +118,7 @@ export function stockShop(run) {
 function cardPrice(card) {
   const rarity = card.id && DRAFT_POOL.rare.includes(card.id) ? 'rare'
     : DRAFT_POOL.uncommon.includes(card.id) ? 'uncommon' : 'common';
-  return rarity === 'rare' ? 145 : rarity === 'uncommon' ? 85 : 50;
+  return rarity === 'rare' ? 125 : rarity === 'uncommon' ? 75 : 45;
 }
 
 /** Mystery-room encounters: a story, two doors, and what each door does. */

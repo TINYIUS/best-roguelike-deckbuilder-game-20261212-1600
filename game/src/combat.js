@@ -1,6 +1,11 @@
 // Combat rules for Emberfall, with no DOM in sight: state in, events out. render.js
 // and fx.js turn the event list into motion; the Node tests drive whole fights
 // through these same functions with a simple autopilot.
+//
+// The signature system is Kindling: every card you play stokes the fire, and the
+// third card each turn is Kindled — attacks hit harder, Block runs deeper, heals
+// mend more. Sequencing a cheap card first to Kindling-empower a finisher is the
+// core combo decision of every turn.
 
 import { cardDef, makeCard } from './cards.js';
 import { ENEMY_LIBRARY, encounterFor, makeEnemy } from './enemies.js';
@@ -10,6 +15,10 @@ import { heal, hurtOutsideCombat } from './state.js';
 export const BASE_ENERGY = 3;
 export const HAND_SIZE = 5;
 export const MAX_HAND = 10;
+/** Cards per Kindling cycle: the 3rd card each turn is empowered. */
+export const KINDLING_CYCLE = 3;
+/** Extra damage / Block / healing a Kindled card gains. */
+export const KINDLING_BONUS = 4;
 
 /** Open a fight in a room of the given kind ('battle' | 'elite' | 'boss'). */
 export function startCombat(run, kind, row) {
@@ -20,7 +29,8 @@ export function startCombat(run, kind, row) {
     hand: [], discardPile: [], exhaustPile: [],
     energy: 0, block: 0,
     statuses: { fury: 0, doused: 0, exposed: 0, smolder: 0 },
-    powers: { obsidian: 0, titan: 0, kiln: 0, pyre: 0 },
+    powers: { obsidian: 0, titan: 0, kiln: 0, pyre: 0, crown: 0 },
+    kindling: 0, cardsThisTurn: 0, kindledCount: 0,
     turn: 0, firstAttackDone: false, over: null, events: [],
   };
   run.combat = combat;
@@ -38,30 +48,46 @@ function chooseIntent(run, combat, enemy) {
   enemy.intent = ENEMY_LIBRARY[enemy.id].chooseMove(run.rng, enemy);
 }
 
-/** What an intent will do, as a short label and the number to show beside its icon. */
+/** What an intent will do: icon, full tooltip label, and a short readable tag. */
 export function intentView(enemy) {
   const move = enemy.intent;
-  if (!move) return { icon: 'question', label: '???', amount: '' };
+  if (!move) return { icon: 'question', label: '???', amount: '', short: '???', kind: 'unknown' };
   const fury = enemy.statuses.fury;
   switch (move.kind) {
     case 'attack': {
       const perHit = move.amount + fury;
       const times = move.times || 1;
       return {
-        icon: 'sword',
+        icon: 'sword', kind: 'attack',
         label: times > 1 ? `Attacks for ${perHit} × ${times}` : `Attacks for ${perHit}`,
         amount: times > 1 ? `${perHit}×${times}` : `${perHit}`,
+        short: times > 1 ? `ATK ${perHit}×${times}` : `ATK ${perHit}`,
       };
     }
-    case 'block': return { icon: 'shield', label: `Gains ${move.amount} Block`, amount: `${move.amount}` };
-    case 'guard': return { icon: 'shield', label: `Gains ${move.amount} Block`, amount: `${move.amount}` };
-    case 'buff': return { icon: 'fury', label: `Gains ${move.amount} Fury`, amount: `+${move.amount}` };
-    case 'douse': return { icon: 'douse', label: `Applies ${move.amount} Doused to you`, amount: `${move.amount}` };
-    case 'smolder': return { icon: 'flame', label: `Applies ${move.amount} Smolder to you`, amount: `${move.amount}` };
-    case 'soot': return { icon: 'soot', label: 'Shuffles Soot into your discard', amount: `${move.amount}` };
-    case 'summon': return { icon: 'summon', label: 'Summons an Ash Imp', amount: '' };
-    default: return { icon: 'question', label: '???', amount: '' };
+    case 'block': return { icon: 'shield', kind: 'block', label: `Gains ${move.amount} Block`, amount: `${move.amount}`, short: `BLOCK ${move.amount}` };
+    case 'guard': return { icon: 'shield', kind: 'block', label: `Gains ${move.amount} Block`, amount: `${move.amount}`, short: `BLOCK ${move.amount}` };
+    case 'buff': return { icon: 'fury', kind: 'buff', label: `Gains ${move.amount} Fury (attacks hit harder)`, amount: `+${move.amount}`, short: `FURY +${move.amount}` };
+    case 'douse': return { icon: 'douse', kind: 'debuff', label: `Applies ${move.amount} Doused to you (your attacks weaken)`, amount: `${move.amount}`, short: `WEAKEN ${move.amount}` };
+    case 'smolder': return { icon: 'flame', kind: 'debuff', label: `Applies ${move.amount} Smolder to you (burn each turn)`, amount: `${move.amount}`, short: `BURN ${move.amount}` };
+    case 'soot': return { icon: 'soot', kind: 'debuff', label: 'Shuffles Soot into your discard', amount: `${move.amount}`, short: 'SOOT' };
+    case 'summon': return { icon: 'summon', kind: 'buff', label: 'Summons an Ash Imp', amount: '', short: 'SUMMON' };
+    default: return { icon: 'question', label: '???', amount: '', short: '???', kind: 'unknown' };
   }
+}
+
+/** Total attack damage heading at the knight this turn, before Block. */
+export function incomingDamage(combat) {
+  let total = 0;
+  for (const enemy of combat.enemies) {
+    if (!enemy.alive || !enemy.intent || enemy.intent.kind !== 'attack') continue;
+    total += attackDamage(enemy.intent.amount, enemy.statuses, combat.statuses) * (enemy.intent.times || 1);
+  }
+  return total;
+}
+
+/** True when the next card played will be Kindling-empowered. */
+export function nextCardKindled(combat) {
+  return combat.kindling >= KINDLING_CYCLE - 1;
 }
 
 /** Attack damage after Fury, Doused and Exposed have had their say. */
@@ -144,6 +170,8 @@ export function startPlayerTurn(run, combat) {
   combat.turn += 1;
   run.stats.turns += 1;
   combat.block = 0;
+  combat.cardsThisTurn = 0;
+  combat.kindling = (run.relics.includes('bellowsHeart') || combat.powers.crown > 0) ? 1 : 0;
   if (combat.statuses.smolder > 0) {
     const burn = combat.statuses.smolder;
     combat.statuses.smolder -= 1;
@@ -185,9 +213,19 @@ export function playCard(run, combat, handIndex, targetIndex = -1) {
   combat.energy -= def.cost;
   combat.hand.splice(handIndex, 1);
   run.stats.cardsPlayed += 1;
-  combat.events.push({ type: 'play', cardId: card.id });
+  combat.cardsThisTurn += 1;
+  const kindled = nextCardKindled(combat);
+  const bonus = kindled ? KINDLING_BONUS + (run.relics.includes('cinderCrown') ? 3 : 0) : 0;
+  if (kindled) {
+    combat.kindledCount += 1;
+    combat.kindling = 0;
+    combat.events.push({ type: 'kindled', who: 'player', amount: bonus });
+  } else {
+    combat.kindling += 1;
+  }
+  combat.events.push({ type: 'play', cardId: card.id, kindled });
 
-  for (const effect of def.effects) applyEffect(run, combat, def, effect, target);
+  for (const effect of def.effects) applyEffect(run, combat, def, effect, target, bonus);
 
   if (def.type === 'power' || def.exhaust) combat.exhaustPile.push(card);
   else combat.discardPile.push(card);
@@ -195,33 +233,37 @@ export function playCard(run, combat, handIndex, targetIndex = -1) {
   return true;
 }
 
-function applyEffect(run, combat, def, effect, target) {
+function applyEffect(run, combat, def, effect, target, bonus = 0) {
   const living = () => combat.enemies.filter((enemy) => enemy.alive);
   if (effect.deal !== undefined) {
     const times = effect.times || 1;
     for (let hit = 0; hit < times && target.alive; hit += 1) {
-      let amount = effect.deal;
+      let amount = effect.deal + (hit === 0 ? bonus : 0);
       if (def.type === 'attack' && !combat.firstAttackDone && run.relics.includes('glassDagger')) amount += 6;
       damageEnemy(run, combat, target, amount, true);
     }
     if (def.type === 'attack') combat.firstAttackDone = true;
   }
   if (effect.dealAll !== undefined) {
-    let amount = effect.dealAll;
+    let amount = effect.dealAll + bonus;
     if (!combat.firstAttackDone && run.relics.includes('glassDagger')) amount += 6;
     for (const enemy of living()) damageEnemy(run, combat, enemy, amount, true);
     combat.firstAttackDone = true;
   }
   if (effect.dealPlusSmolder) {
     const [base, per] = effect.dealPlusSmolder;
-    damageEnemy(run, combat, target, base + per * target.statuses.smolder, true);
+    damageEnemy(run, combat, target, base + bonus + per * target.statuses.smolder, true);
     combat.firstAttackDone = true;
   }
-  if (effect.block) gainBlock(run, combat, 'player', effect.block);
-  if (effect.draw) drawCards(run, combat, effect.draw);
+  if (effect.block) gainBlock(run, combat, 'player', effect.block + bonus);
+  if (effect.draw) drawCards(run, combat, effect.draw + (bonus > 0 && !effect.deal && !effect.block ? 1 : 0));
   if (effect.energy) combat.energy += effect.energy;
+  if (effect.kindling) {
+    combat.kindling = Math.min(KINDLING_CYCLE - 1, combat.kindling + effect.kindling);
+    combat.events.push({ type: 'status', who: 'player', kind: 'kindling', amount: effect.kindling });
+  }
   if (effect.heal) {
-    const healed = heal(run, effect.heal);
+    const healed = heal(run, effect.heal + bonus);
     combat.events.push({ type: 'heal', who: 'player', amount: healed });
   }
   if (effect.smolder && target) addStatus(combat, target, 'smolder', effect.smolder);

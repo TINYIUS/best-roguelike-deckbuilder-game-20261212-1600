@@ -4,17 +4,39 @@
 
 import { ART_DEFS, creatureSvg, iconSvg } from './art.js';
 import { cardDef, cardName } from './cards.js';
-import { intentView, playable } from './combat.js';
+import { incomingDamage, intentView, nextCardKindled, playable } from './combat.js';
 import { ROOM_KINDS, nodeById, reachableNodes } from './map.js';
 import { RELIC_LIBRARY } from './relics.js';
 import { isMuted } from './audio.js';
 
 const SPIRE_BACKDROP = `<svg class="spire-silhouette" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <path d="M0 800 L0 560 L90 520 L120 380 L150 520 L230 560 L260 430 L300 560 L420 600 L470 470 L520 600 L1280 600 L1280 800 Z" fill="#160c1a"/>
-  <path d="M980 800 L1000 470 L1040 350 L1080 470 L1120 540 L1180 420 L1220 540 L1280 580 L1280 800 Z" fill="#1d1020"/>
-  <path d="M560 800 L600 380 L640 210 L680 380 L720 800 Z" fill="#140a18"/>
-  <circle cx="640" cy="196" r="17" fill="#ffb84d" opacity="0.85"/>
-  <circle cx="640" cy="196" r="42" fill="#ff8a3c" opacity="0.22"/>
+  <circle cx="1146" cy="104" r="40" fill="#ffe9bb" opacity="0.92"/>
+  <circle cx="1132" cy="92" r="8" fill="#e8c898" opacity="0.55"/>
+  <circle cx="1158" cy="118" r="6" fill="#e8c898" opacity="0.45"/>
+  <circle cx="1146" cy="104" r="72" fill="#ff9a3c" opacity="0.16"/>
+  <circle cx="1146" cy="104" r="112" fill="#ff7a1a" opacity="0.07"/>
+  <g fill="#ffe9bb">
+    <circle cx="90" cy="80" r="2.4" opacity="0.8"/><circle cx="210" cy="150" r="1.8" opacity="0.6"/>
+    <circle cx="340" cy="70" r="2.2" opacity="0.7"/><circle cx="470" cy="130" r="1.6" opacity="0.5"/>
+    <circle cx="700" cy="66" r="2.2" opacity="0.7"/><circle cx="830" cy="150" r="1.7" opacity="0.55"/>
+    <circle cx="1200" cy="230" r="2" opacity="0.6"/><circle cx="60" cy="250" r="1.7" opacity="0.5"/>
+    <circle cx="560" cy="52" r="1.6" opacity="0.6"/><circle cx="940" cy="60" r="1.8" opacity="0.6"/>
+  </g>
+  <path d="M0 800 L0 540 L80 500 L118 350 L152 500 L238 548 L272 410 L312 548 L430 596 L478 452 L528 596 L760 596 L806 470 L852 596 L1280 580 L1280 800 Z" fill="#1a0e20"/>
+  <path d="M420 800 L456 400 L500 196 L544 400 L584 800 Z" fill="#120818"/>
+  <path d="M456 400 L500 196 L544 400 L528 400 L500 262 L472 400 Z" fill="#241028"/>
+  <circle cx="500" cy="196" r="16" fill="#ffb84d"/>
+  <circle cx="500" cy="196" r="44" fill="#ff8a3c" opacity="0.28"/>
+  <g fill="#ffb84d">
+    <rect x="486" y="330" width="9" height="14" rx="4" opacity="0.9"/><rect x="506" y="330" width="9" height="14" rx="4" opacity="0.7"/>
+    <rect x="478" y="430" width="9" height="14" rx="4" opacity="0.65"/><rect x="514" y="430" width="9" height="14" rx="4" opacity="0.9"/>
+    <rect x="496" y="530" width="10" height="16" rx="5" opacity="0.8"/>
+    <rect x="104" y="452" width="8" height="12" rx="4" opacity="0.55"/><rect x="258" y="492" width="8" height="12" rx="4" opacity="0.5"/>
+    <rect x="1028" y="470" width="8" height="12" rx="4" opacity="0.55"/><rect x="1164" y="500" width="8" height="12" rx="4" opacity="0.45"/>
+  </g>
+  <path d="M0 800 L0 668 Q320 622 640 656 Q960 690 1280 640 L1280 800 Z" fill="#170a12"/>
+  <path d="M120 716 Q300 692 470 712 M760 724 Q940 700 1140 720" stroke="#ff7a1a" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.5"/>
+  <path d="M240 752 Q420 732 600 750 M700 760 Q900 740 1080 756" stroke="#e85d1f" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.38"/>
 </svg>`;
 
 function el(html) {
@@ -39,6 +61,7 @@ function statusChips(statuses, powers = null) {
     if (powers.titan > 0) chips.push(`<span class="status-chip power" title="Ashen Titan: damages all enemies each turn">${iconSvg('titan', 15)} Titan ${powers.titan}</span>`);
     if (powers.kiln > 0) chips.push(`<span class="status-chip power" title="Heart of the Kiln: extra Energy and draw each turn">${iconSvg('kilnheart', 15)} Kiln +${powers.kiln}</span>`);
     if (powers.pyre > 0) chips.push(`<span class="status-chip power" title="Pyre Heart: gain Fury each turn">${iconSvg('pyre', 15)} Pyre ${powers.pyre}</span>`);
+    if (powers.crown > 0) chips.push(`<span class="status-chip power" title="Crown of Cinders: Kindling starts stoked each turn">${iconSvg('crown', 15)} Crown</span>`);
   }
   return `<div class="status-row">${chips.join('')}</div>`;
 }
@@ -54,13 +77,21 @@ export function cardElement(card, options = {}) {
   if (options.selected) classes.push('selected');
   if (options.sold) classes.push('sold');
   if (options.picked) classes.push('picked');
+  if (options.kindled) classes.push('kindled-next');
+  classes.push(`type-${def.type}`);
   const cost = def.cost < 0 ? '–' : def.cost;
+  const keywords = [];
+  if (def.exhaust) keywords.push('Exhaust');
+  if (def.ethereal) keywords.push('Ethereal');
+  if (card.upgraded) keywords.push('Upgraded');
   const node = el(`<div class="${classes.join(' ')}" role="button" aria-label="${cardName(card)}">
     <div class="card-cost ${options.playable === false && mode === 'hand' ? 'unpayable' : ''}">${cost}</div>
+    ${options.kindled ? '<div class="kindled-badge">KINDLED +4</div>' : ''}
     <div class="card-name">${cardName(card)}</div>
-    <div class="card-art">${iconSvg(def.art, mode === 'choice' ? 62 : 50)}</div>
-    <div class="card-type">${def.type}</div>
+    <div class="card-art"><span class="art-halo"></span>${iconSvg(def.art, mode === 'choice' ? 68 : 54)}<span class="rarity-gem rarity-gem-${def.rarity}"></span></div>
+    <div class="card-type">${def.type}${mode === 'choice' ? ` · ${def.rarity}` : ''}</div>
     <div class="card-text">${def.text}</div>
+    ${keywords.length ? `<div class="card-keywords">${keywords.map((word) => `<span>${word}</span>`).join('')}</div>` : ''}
     ${options.keyLabel ? `<div class="card-key">${options.keyLabel}</div>` : ''}
   </div>`);
   if (options.fan) {
@@ -119,7 +150,7 @@ function fighterElement(run, combat, who, enemy, index, ui, actions) {
 
 function intentBubble(enemy) {
   const view = intentView(enemy);
-  return `<div class="intent" title="${view.label}">${iconSvg(view.icon, 21)}<span>${view.amount}</span></div>`;
+  return `<div class="intent intent-${view.kind}" title="${view.label}">${iconSvg(view.icon, 22)}<span>${view.short}</span></div>`;
 }
 
 function combatScreen(run, ui, actions) {
@@ -127,7 +158,11 @@ function combatScreen(run, ui, actions) {
   const screen = el('<div class="screen"></div>');
   screen.appendChild(topBar(run, actions));
   const kindWord = combat.kind === 'boss' ? 'THE KILNHEART' : combat.kind === 'elite' ? 'ELITE' : `FLOOR ${run.floor}`;
-  screen.appendChild(el(`<div class="combat-banner">${kindWord} · TURN ${combat.turn}</div>`));
+  const incoming = incomingDamage(combat);
+  const through = Math.max(0, incoming - combat.block);
+  screen.appendChild(el(`<div class="combat-banner">${kindWord} · TURN ${combat.turn}${incoming > 0
+    ? ` <span class="incoming-chip" title="Attack damage heading at you before Block">${iconSvg('sword', 16)} Incoming ${incoming}${combat.block > 0 ? ` · ${through} through Block` : ''}</span>`
+    : ' <span class="incoming-chip safe">No attack incoming</span>'}</div>`));
   if (ui.selectedCard !== null && cardDef(combat.hand[ui.selectedCard]).target === 'enemy') {
     screen.appendChild(el('<div class="target-hint">Choose a target — or press Esc to cancel</div>'));
   }
@@ -145,11 +180,18 @@ function combatScreen(run, ui, actions) {
   const zone = el('<div class="hand-zone"></div>');
   zone.appendChild(el(`<div class="pile" title="Draw pile">${iconSvg('draw', 22)}<div class="pile-count">${combat.drawPile.length}</div><div class="pile-word">Draw</div></div>`));
   zone.appendChild(el(`<div class="energy-orb" title="Energy: spend it to play cards"><div><div class="energy-num">${combat.energy}</div><div class="energy-word">ENERGY</div></div></div>`));
+  const kindledNext = nextCardKindled(combat);
+  const pips = [0, 1, 2].map((i) => `<span class="kindling-pip ${i < combat.kindling || kindledNext ? 'lit' : ''}"></span>`).join('');
+  zone.appendChild(el(`<div class="kindling-meter ${kindledNext ? 'ready' : ''}" title="Kindling: every 3rd card each turn is empowered (+4 damage, Block or healing). Sequence cheap cards first!">
+    <div class="kindling-pips">${pips}</div>
+    <div class="kindling-word">${kindledNext ? 'NEXT CARD<br>KINDLED +4' : `KINDLING<br>${combat.kindling}/2 stoked`}</div>
+  </div>`));
   const hand = el('<div class="hand"></div>');
   combat.hand.forEach((card, index) => {
     hand.appendChild(cardElement(card, {
       mode: 'hand',
       playable: playable(combat, card),
+      kindled: kindledNext && playable(combat, card),
       selected: ui.selectedCard === index,
       fan: { index, count: combat.hand.length },
       keyLabel: index < 9 ? String(index + 1) : '',
@@ -182,13 +224,17 @@ function mapScreen(run, ui, actions) {
     }
   }
   board.appendChild(el(`<svg class="map-paths" viewBox="0 0 1000 640" preserveAspectRatio="none">${paths}</svg>`));
+  for (let row = 0; row <= 8; row += 1) {
+    board.appendChild(el(`<div class="floor-label" style="top:${yFor(row)}%">${row === 8 ? 'BOSS' : `F${row + 1}`}</div>`));
+  }
   for (const node of run.map.nodes) {
     const kind = ROOM_KINDS[node.kind];
     const classes = ['map-node', `kind-${node.kind}`];
     if (node.visited) classes.push('visited');
     if (run.currentNodeId === node.id) classes.push('current');
     if (reachable.has(node.id)) classes.push('reachable');
-    const nodeEl = el(`<div class="${classes.join(' ')}" title="${kind.label}" style="left:${node.x * 100}%;top:${yFor(node.row)}%">${iconSvg(kind.icon, node.kind === 'boss' ? 42 : 29)}</div>`);
+    const showLabel = reachable.has(node.id) || run.currentNodeId === node.id || node.kind === 'boss' || node.kind === 'elite';
+    const nodeEl = el(`<div class="${classes.join(' ')}" title="${kind.label} — floor ${node.row + 1}" style="left:${node.x * 100}%;top:${yFor(node.row)}%">${iconSvg(kind.icon, node.kind === 'boss' ? 44 : 30)}${showLabel ? `<span class="node-label">${run.currentNodeId === node.id ? 'YOU' : kind.label}</span>` : ''}</div>`);
     if (reachable.has(node.id)) nodeEl.addEventListener('click', () => actions.enterNode(node.id));
     board.appendChild(nodeEl);
   }
@@ -201,7 +247,12 @@ function mapScreen(run, ui, actions) {
     <div class="map-legend"><h4>Rooms</h4>
       ${Object.values(ROOM_KINDS).map((kind) => `<div class="legend-row">${iconSvg(kind.icon, 21)} ${kind.label}</div>`).join('')}
     </div>
-    <p class="map-hint">Deck ${run.deck.length} cards · ${run.relics.length} relics · ${run.gold} gold</p>
+    <div class="map-legend"><h4>The climb</h4>
+      <div class="legend-row">${iconSvg('flame', 21)} Kindling: 3rd card empowered</div>
+      <div class="legend-row">${iconSvg('skull', 21)} Elites drop relics</div>
+      <div class="legend-row">${iconSvg('crown', 21)} Boss on floor 9</div>
+    </div>
+    <p class="map-hint">Deck ${run.deck.length} cards · ${run.relics.length} relics · ${run.gold} gold · HP ${run.hp}/${run.maxHp}</p>
   </div>`);
   wrap.appendChild(side);
   screen.appendChild(wrap);
@@ -215,7 +266,8 @@ function rewardScreen(run, ui, actions) {
   const panel = el(`<div class="panel-screen" style="display:flex;flex-direction:column;align-items:center">
     <div class="panel-title">${reward.kind === 'elite' ? 'Elite Felled!' : 'Victory!'}</div>
     <div class="panel-sub">The ash settles. Choose a card for your deck — or leave it in the cinders.</div>
-    <div class="reward-gold">${iconSvg('coin', 22)} +${reward.gold} gold${reward.relicId ? ` &nbsp;·&nbsp; ${iconSvg(RELIC_LIBRARY[reward.relicId].art, 22)} ${RELIC_LIBRARY[reward.relicId].name}` : ''}</div>
+    <div class="reward-gold">${iconSvg('coin', 22)} +${reward.gold} gold${reward.relicId ? ` &nbsp;·&nbsp; ${iconSvg(RELIC_LIBRARY[reward.relicId].art, 22)} Relic: ${RELIC_LIBRARY[reward.relicId].name}` : ''}</div>
+    ${reward.relicId ? `<div class="relic-banner">${iconSvg(RELIC_LIBRARY[reward.relicId].art, 30)}<span><b>${RELIC_LIBRARY[reward.relicId].name}</b> — ${RELIC_LIBRARY[reward.relicId].text}</span></div>` : ''}
   </div>`);
   const row = el('<div class="choice-row"></div>');
   reward.choices.forEach((card) => {
@@ -273,7 +325,7 @@ function shopScreen(run, ui, actions) {
 function restScreen(run, ui, actions) {
   const screen = el('<div class="screen"></div>');
   screen.appendChild(topBar(run, actions));
-  const healAmount = Math.floor(run.maxHp * 0.3);
+  const healAmount = Math.floor(run.maxHp * 0.35);
   const panel = el(`<div class="panel-screen" style="display:flex;flex-direction:column;align-items:center">
     <div class="panel-title">Campfire</div>
     <div class="panel-sub">A pocket of calm in the burning stair. The fire is small, and yours.</div>
@@ -341,7 +393,7 @@ function titleScreen(run, ui, actions) {
   screen.appendChild(begin);
   screen.appendChild(el(`<div class="how-to">
     <div class="how-card"><h3>${iconSvg('deck', 19)} Build your deck</h3><p>Win fights to draft new cards. Rest to heal or forge an upgrade; burn weak cards at the market.</p></div>
-    <div class="how-card"><h3>${iconSvg('eye', 19)} Read the intents</h3><p>Every enemy shows its next move. Spend your 3 Energy on attacks, Block, Smolder and combos.</p></div>
+    <div class="how-card"><h3>${iconSvg('flame', 19)} Stoke the Kindling</h3><p>Every 3rd card each turn is empowered +4. Read enemy intents, sequence cheap cards first, then land the finisher.</p></div>
     <div class="how-card"><h3>${iconSvg('crown', 19)} Reach the Kilnheart</h3><p>Choose your road up the map — elites guard relics, and the boss waits at the burning top.</p></div>
   </div>`));
   return screen;

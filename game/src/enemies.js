@@ -66,7 +66,7 @@ export const ENEMY_LIBRARY = {
 
   // --- elites ------------------------------------------------------------
   wardenOfCinders: {
-    name: 'Warden of Cinders', art: 'warden', hp: [78, 86], elite: true,
+    name: 'Warden of Cinders', art: 'warden', hp: [76, 84], elite: true,
     chooseMove(rng, enemy) {
       const phase = enemy.turn % 4;
       if (phase === 0) return { kind: 'guard', amount: 14 };
@@ -86,7 +86,7 @@ export const ENEMY_LIBRARY = {
 
   // --- the boss ----------------------------------------------------------
   kilnheart: {
-    name: 'The Kilnheart', art: 'kilnheart', hp: [132, 132], boss: true,
+    name: 'The Kilnheart', art: 'kilnheart', hp: [128, 128], boss: true,
     chooseMove(rng, enemy) {
       const wounded = enemy.hp < enemy.maxHp * 0.55;
       if (wounded && !enemy.summoned) {

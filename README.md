@@ -10,6 +10,11 @@ read every enemy's intent, spend your Energy wisely, and choose your road up a
 branching map of battles, elites, campfires, markets and mysteries — until the
 Kilnheart itself bars the top.
 
+Its signature system is **Kindling**: every card stokes the fire, and the third
+card you play each turn is empowered (+4 damage, Block or healing, or +1 draw).
+Sequence cheap setup cards first, watch the Kindling meter and the incoming-damage
+readout, then land the finisher exactly when it burns brightest.
+
 ## Play
 
 ```sh
@@ -21,10 +26,11 @@ creature and icon is inline SVG, and all sound is synthesized live with WebAudio
 
 - **Mouse:** click a card to play it; attack cards then ask for a target — click an enemy.
 - **Keyboard:** `1`–`9` select/play cards, `Enter` ends the turn, `D` views your deck, `Esc` cancels.
-- **Systems:** 26 draftable cards with upgrades, Smolder / Exposed / Doused / Fury
-  statuses, lasting Powers, 10 relics, 7 enemy kinds plus elites and a boss with
-  summoning phases, shops with card removal, campfire rest-or-forge, mystery events,
-  and a seeded map so every climb differs.
+- **Systems:** 32 cards (28 draftable) with upgrades and rarity frames, the Kindling
+  combo meter, text-labelled enemy intents with an incoming-damage readout,
+  Smolder / Exposed / Doused / Fury statuses, lasting Powers, 12 relics, 7 enemy
+  kinds plus elites and a boss with summoning phases, shops with card removal,
+  campfire rest-or-forge, mystery events, and a seeded map so every climb differs.
 
 ## Layout
 

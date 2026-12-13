@@ -43,6 +43,14 @@ export const RELIC_LIBRARY = {
     name: 'Phoenix Feather', art: 'feather',
     text: 'The first time you would die, revive at 30% HP instead.',
   },
+  bellowsHeart: {
+    name: 'Bellows Heart', art: 'bellows',
+    text: 'Start each turn with Kindling stoked: your 2nd card is empowered.',
+  },
+  cinderCrown: {
+    name: 'Cinder Crown', art: 'crown',
+    text: 'Kindled cards gain +3 more damage, Block and healing.',
+  },
 };
 
 /** Relic ids the knight does not own yet, in library order. */
