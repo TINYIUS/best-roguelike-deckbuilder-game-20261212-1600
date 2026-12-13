@@ -26,28 +26,39 @@ const crack = (d) => `<path d="${d}" stroke="#ff8a3c" stroke-width="3" fill="non
 /** Creature portraits by art key, drawn in a 200x200 box. */
 export const CREATURE_ART = {
   hero: `
-    <path d="M100 22 L118 44 L114 78 L86 78 L82 44 Z" fill="url(#ironBody)"/>
-    <path d="M100 22 L100 78" stroke="#2a1e30" stroke-width="3"/>
-    ${eye(92, 56, 4)}${eye(108, 56, 4)}
-    <path d="M78 78 Q100 66 122 78 L134 176 Q100 188 66 176 Z" fill="url(#cloakRed)"/>
-    <path d="M84 84 L116 84 L122 150 L78 150 Z" fill="url(#ironBody)"/>
-    <circle cx="100" cy="112" r="13" fill="url(#emberCore)"/>
-    <path d="M122 92 L162 60 L168 68 L130 108 Z" fill="#d8c9b8"/>
-    <path d="M162 60 L176 44 L170 72 Z" fill="#f2e7d5"/>
-    <path d="M74 96 L46 128" stroke="#3c2f42" stroke-width="13" stroke-linecap="round"/>
-    <circle cx="42" cy="140" r="26" fill="url(#lanternGlow)"/>
-    <rect x="32" y="124" width="20" height="30" rx="4" fill="#2a1e30" stroke="#ffb84d" stroke-width="2.5"/>
-    <circle cx="42" cy="139" r="7" fill="#ffd98a"/>`,
+    <path d="M96 30 Q60 44 52 96 Q46 140 62 178 L84 168 Q70 110 84 62 Z" fill="#7a1e16"/>
+    <path d="M100 14 L112 34 L128 30 L118 48 L124 84 L76 84 L82 48 L72 30 L88 34 Z" fill="url(#ironBody)" stroke="#ffb84d" stroke-width="2"/>
+    <path d="M100 14 L100 84" stroke="#241a26" stroke-width="3"/>
+    <path d="M84 58 L116 58 L112 70 L88 70 Z" fill="#17101c"/>
+    ${eye(92, 63, 4)}${eye(108, 63, 4)}
+    <path d="M100 84 L138 96 L150 184 Q100 198 50 184 L62 96 Z" fill="url(#cloakRed)" stroke="#ff9a5e" stroke-width="2"/>
+    <path d="M74 92 L126 92 L134 160 L66 160 Z" fill="url(#ironBody)"/>
+    <path d="M74 92 L100 118 L126 92 M66 160 L134 160" stroke="#ffb84d" stroke-width="2.5" fill="none"/>
+    <circle cx="100" cy="128" r="16" fill="url(#emberCore)"/>
+    <circle cx="100" cy="128" r="23" fill="none" stroke="#ffd98a" stroke-width="2" opacity="0.8"/>
+    <path d="M128 100 L176 52 L184 60 L140 116 Z" fill="#e8dcc8" stroke="#fff3da" stroke-width="1.5"/>
+    <path d="M176 52 L196 30 L188 66 Z" fill="#fff8ea"/>
+    <path d="M126 112 L140 124" stroke="#ffb84d" stroke-width="6" stroke-linecap="round"/>
+    <path d="M70 104 L38 132" stroke="#3c2f42" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="34" cy="148" r="30" fill="url(#lanternGlow)"/>
+    <rect x="22" y="130" width="24" height="36" rx="5" fill="#241a26" stroke="#ffb84d" stroke-width="3"/>
+    <path d="M34 130 L34 120 M26 120 L42 120" stroke="#ffb84d" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="34" cy="148" r="8" fill="#ffd98a"/>
+    <path d="M78 184 L86 196 M122 184 L114 196" stroke="#241a26" stroke-width="9" stroke-linecap="round"/>`,
   imp: `
-    <path d="M58 62 Q40 26 66 16 Q66 44 78 56 Z" fill="#7a2d1a"/>
-    <path d="M142 62 Q160 26 134 16 Q134 44 122 56 Z" fill="#7a2d1a"/>
-    <ellipse cx="100" cy="112" rx="52" ry="58" fill="url(#ashBody)"/>
-    <ellipse cx="100" cy="132" rx="30" ry="34" fill="url(#emberCore)" opacity="0.85"/>
-    ${eye(80, 92, 7)}${eye(120, 92, 7)}
-    <path d="M82 122 Q100 134 118 122 L112 136 L104 126 L96 136 L88 126 Z" fill="#f2e7d5"/>
-    <path d="M50 128 Q26 150 34 176" stroke="#4a3a44" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <path d="M150 128 Q176 118 172 92" stroke="#4a3a44" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <path d="M172 92 L160 76 L182 78 Z" fill="#ff8a3c"/>`,
+    <path d="M44 118 Q8 128 12 166 Q30 148 48 150 Z" fill="#5c2418"/>
+    <path d="M156 118 Q192 128 188 166 Q170 148 152 150 Z" fill="#5c2418"/>
+    <path d="M56 64 Q34 22 64 8 Q64 40 80 56 Z" fill="#a83a1e" stroke="#ff9a5e" stroke-width="2"/>
+    <path d="M144 64 Q166 22 136 8 Q136 40 120 56 Z" fill="#a83a1e" stroke="#ff9a5e" stroke-width="2"/>
+    <ellipse cx="100" cy="114" rx="56" ry="62" fill="url(#ashBody)" stroke="#a88aa0" stroke-width="2"/>
+    <ellipse cx="100" cy="138" rx="33" ry="37" fill="url(#emberCore)"/>
+    ${crack('M70 126 L86 138')}${crack('M130 126 L114 138')}
+    ${eye(79, 92, 8)}${eye(121, 92, 8)}
+    <path d="M74 116 Q100 132 126 116 L118 134 L108 122 L100 136 L92 122 L82 134 Z" fill="#fff3da"/>
+    <path d="M48 132 Q20 152 30 182" stroke="#4a3a44" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M152 132 Q182 120 178 88" stroke="#4a3a44" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M178 88 L164 68 L190 72 Z" fill="#ff8a3c"/>
+    <path d="M76 182 L70 196 M124 182 L130 196" stroke="#241a26" stroke-width="9" stroke-linecap="round"/>`,
   hound: `
     <path d="M28 96 Q24 60 58 52 L66 30 L80 48 Q128 40 150 66 L178 58 L172 84 Q186 104 168 122 L150 118 L146 168 L128 168 L124 126 L76 126 L70 168 L52 168 L50 120 Q30 116 28 96 Z" fill="url(#ashBody)"/>
     <path d="M150 66 L196 78 L172 96 Z" fill="#33222e"/>
@@ -57,13 +68,17 @@ export const CREATURE_ART = {
     <path d="M30 92 Q8 84 12 58" stroke="#4a3a44" stroke-width="10" fill="none" stroke-linecap="round"/>
     <path d="M12 58 L2 40 L22 46 Z" fill="#ff8a3c"/>`,
   wraith: `
-    <path d="M100 14 Q146 30 148 92 L156 182 L132 160 L116 184 L100 158 L84 184 L68 160 L44 182 L52 92 Q54 30 100 14 Z" fill="url(#ashBody)" opacity="0.96"/>
-    <ellipse cx="100" cy="74" rx="34" ry="40" fill="#17101c"/>
-    ${eye(86, 72, 6)}${eye(114, 72, 6)}
-    <ellipse cx="100" cy="104" rx="9" ry="15" fill="#0d0912"/>
-    <path d="M52 110 Q22 124 18 152" stroke="#4a3a44" stroke-width="11" fill="none" stroke-linecap="round"/>
-    <path d="M148 110 Q178 124 182 152" stroke="#4a3a44" stroke-width="11" fill="none" stroke-linecap="round"/>
-    <circle cx="100" cy="140" r="12" fill="url(#emberCore)" opacity="0.8"/>`,
+    <path d="M52 104 Q10 118 8 158 Q30 146 44 152 Q26 168 34 188 Q58 160 66 128 Z" fill="#3a2a44" opacity="0.9"/>
+    <path d="M148 104 Q190 118 192 158 Q170 146 156 152 Q174 168 166 188 Q142 160 134 128 Z" fill="#3a2a44" opacity="0.9"/>
+    <path d="M100 8 Q150 26 152 92 L162 190 L136 164 L118 194 L100 166 L82 194 L64 164 L38 190 L48 92 Q50 26 100 8 Z" fill="url(#ashBody)" stroke="#9a7ab8" stroke-width="2.5"/>
+    <path d="M100 8 Q126 40 124 92 L100 150 L76 92 Q74 40 100 8 Z" fill="#5c4468" opacity="0.55"/>
+    <ellipse cx="100" cy="72" rx="36" ry="43" fill="#120c18"/>
+    ${eye(85, 70, 7)}${eye(115, 70, 7)}
+    <ellipse cx="100" cy="104" rx="10" ry="17" fill="#07040c"/>
+    <path d="M78 128 Q100 140 122 128" stroke="#c99aff" stroke-width="2.5" fill="none" opacity="0.8"/>
+    <circle cx="100" cy="148" r="14" fill="url(#emberCore)"/>
+    <circle cx="100" cy="148" r="21" fill="none" stroke="#c99aff" stroke-width="2" opacity="0.7"/>
+    <path d="M64 44 Q50 30 38 34 M136 44 Q150 30 162 34" stroke="#c99aff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.65"/>`,
   slinger: `
     <path d="M70 176 L78 108 Q76 66 104 52 L128 66 Q140 96 132 128 L140 176 L116 176 L108 140 L92 140 L88 176 Z" fill="url(#ashBody)"/>
     <circle cx="106" cy="44" r="24" fill="url(#ironBody)"/>
@@ -84,14 +99,20 @@ export const CREATURE_ART = {
     ${eye(126, 24, 6)}${eye(158, 22, 6)}
     <ellipse cx="158" cy="112" rx="16" ry="10" fill="#17101c"/>`,
   golem: `
-    <path d="M52 60 L148 60 L158 150 L136 150 L132 182 L108 182 L104 156 L96 156 L92 182 L68 182 L64 150 L42 150 Z" fill="url(#ironBody)"/>
-    <rect x="72" y="22" width="56" height="42" rx="8" fill="url(#ironBody)"/>
-    <rect x="84" y="38" width="32" height="7" rx="3" fill="#ffd98a"/>
-    <rect x="76" y="86" width="48" height="44" rx="6" fill="#241a26"/>
-    <circle cx="100" cy="108" r="17" fill="url(#emberCore)"/>
-    <path d="M42 70 L14 128 L34 140 L52 104 Z" fill="url(#ashBody)"/>
-    <path d="M158 70 L186 128 L166 140 L148 104 Z" fill="url(#ashBody)"/>
-    ${crack('M60 66 L74 82')}${crack('M140 66 L128 84')}`,
+    <path d="M38 74 L12 138 L30 152 L52 112 Z" fill="url(#ashBody)" stroke="#8a6a7a" stroke-width="2"/>
+    <path d="M162 74 L188 138 L170 152 L148 112 Z" fill="url(#ashBody)" stroke="#8a6a7a" stroke-width="2"/>
+    <circle cx="24" cy="152" r="15" fill="url(#ironBody)" stroke="#ffb84d" stroke-width="2"/>
+    <circle cx="176" cy="152" r="15" fill="url(#ironBody)" stroke="#ffb84d" stroke-width="2"/>
+    <path d="M48 58 L152 58 L164 152 L140 152 L136 188 L110 188 L105 160 L95 160 L90 188 L64 188 L60 152 L36 152 Z" fill="url(#ironBody)" stroke="#a88aa0" stroke-width="2"/>
+    <path d="M48 58 L100 78 L152 58 L146 96 L54 96 Z" fill="#55445c"/>
+    <rect x="68" y="14" width="64" height="50" rx="10" fill="url(#ironBody)" stroke="#ffb84d" stroke-width="2.5"/>
+    <path d="M68 28 L52 12 L74 16 M132 28 L148 12 L126 16" fill="#7a2d1a"/>
+    <rect x="80" y="36" width="40" height="8" rx="4" fill="#ffd98a"/>
+    <rect x="72" y="88" width="56" height="52" rx="8" fill="#1d1224" stroke="#ff8a3c" stroke-width="2"/>
+    <circle cx="100" cy="114" r="20" fill="url(#emberCore)"/>
+    <circle cx="100" cy="114" r="27" fill="none" stroke="#ffd98a" stroke-width="2" opacity="0.75"/>
+    ${crack('M56 66 L72 84 L62 100')}${crack('M144 66 L130 86 L140 102')}${crack('M84 150 L96 162')}
+    <path d="M60 188 L92 188 M108 188 L140 188" stroke="#ffb84d" stroke-width="4" stroke-linecap="round"/>`,
   brute: `
     <path d="M100 34 Q152 44 156 104 L148 176 L116 176 L110 140 L90 140 L84 176 L52 176 L44 104 Q48 44 100 34 Z" fill="url(#ashBody)"/>
     <path d="M58 84 L142 84 L138 104 L62 104 Z" fill="#7a2d1a"/>
@@ -124,15 +145,20 @@ export const CREATURE_ART = {
     <path d="M134 104 L164 150" stroke="#3c2f42" stroke-width="14" stroke-linecap="round"/>
     ${crack('M72 160 L92 168')}${crack('M112 160 L130 168')}`,
   kilnheart: `
-    <path d="M100 178 Q34 128 30 76 Q28 34 66 28 Q92 24 100 48 Q108 24 134 28 Q172 34 170 76 Q166 128 100 178 Z" fill="url(#ashBody)"/>
-    <path d="M100 156 Q52 118 50 80 Q50 50 74 46 Q94 44 100 62 Q106 44 126 46 Q150 50 150 80 Q148 118 100 156 Z" fill="url(#emberCore)"/>
-    <path d="M62 30 Q52 6 34 2 Q52 22 50 40 Z" fill="#ff8a3c"/>
-    <path d="M100 22 Q100 -2 86 -12 Q108 2 112 24 Z" fill="#ffb84d" transform="translate(0 14)"/>
-    <path d="M138 30 Q148 6 166 2 Q148 22 150 40 Z" fill="#ff8a3c"/>
-    ${eye(78, 84, 7)}${eye(122, 84, 7)}
-    <path d="M76 118 Q100 134 124 118 L116 134 L106 124 L98 136 L90 124 L82 134 Z" fill="#2a1410"/>
-    <path d="M36 96 Q8 110 12 142" stroke="#4a3a44" stroke-width="13" fill="none" stroke-linecap="round"/>
-    <path d="M164 96 Q192 110 188 142" stroke="#4a3a44" stroke-width="13" fill="none" stroke-linecap="round"/>`,
+    <path d="M40 84 Q4 96 8 140 Q26 118 44 122 Z" fill="#5c2418"/>
+    <path d="M160 84 Q196 96 192 140 Q174 118 156 122 Z" fill="#5c2418"/>
+    <path d="M60 34 Q44 4 20 0 Q44 24 44 48 Z" fill="#ff8a3c" stroke="#ffd98a" stroke-width="2"/>
+    <path d="M140 34 Q156 4 180 0 Q156 24 156 48 Z" fill="#ff8a3c" stroke="#ffd98a" stroke-width="2"/>
+    <path d="M100 190 Q28 134 26 78 Q24 28 66 22 Q94 18 100 44 Q106 18 134 22 Q176 28 174 78 Q172 134 100 190 Z" fill="url(#ashBody)" stroke="#ff9a5e" stroke-width="3"/>
+    <path d="M100 168 Q46 124 44 80 Q44 46 72 42 Q94 40 100 60 Q106 40 128 42 Q156 46 156 80 Q154 124 100 168 Z" fill="url(#emberCore)"/>
+    <path d="M100 44 Q92 24 100 6 Q112 26 106 46 Z" fill="#ffd98a"/>
+    ${crack('M58 66 L72 84 L62 102')}${crack('M142 66 L128 84 L138 102')}
+    ${eye(76, 88, 8)}${eye(124, 88, 8)}
+    <path d="M68 122 Q100 142 132 122 L122 144 L110 130 L100 148 L90 130 L78 144 Z" fill="#2a1410"/>
+    <path d="M34 104 Q6 120 12 156" stroke="#4a3a44" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <path d="M166 104 Q194 120 188 156" stroke="#4a3a44" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <circle cx="14" cy="160" r="10" fill="url(#ironBody)" stroke="#ffb84d" stroke-width="2"/>
+    <circle cx="186" cy="160" r="10" fill="url(#ironBody)" stroke="#ffb84d" stroke-width="2"/>`,
 };
 
 /** Small stroke icons in a 24x24 box, drawn in currentColor. */
@@ -187,6 +213,8 @@ export const ICONS = {
   titan: '<path d="M7 21 L8 12 L5 8 L9 5 L15 5 L19 8 L16 12 L17 21 M9 15 L15 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
   kilnheart: '<path d="M12 20 Q5 14 5 9.5 Q5 6 8.5 6 Q11 6 12 8.5 Q13 6 15.5 6 Q19 6 19 9.5 Q19 14 12 20 Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9 Q13.5 11 13.5 12.5 Q13.5 14 12 14 Q10.5 14 10.5 12.5 Q10.5 11 12 9 Z" fill="currentColor"/>',
   dawn: '<path d="M5 19 L19 19 M8 19 Q8 11 12 11 Q16 11 16 19 M12 4 L12 7 M5 8 L7 10 M19 8 L17 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  flask: '<path d="M10 3 L14 3 L14 8 L17 13 Q19 18 15 20 L9 20 Q5 18 7 13 L10 8 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 15 Q12 13 16 15 L15 19 L9 19 Z" fill="currentColor"/>',
+  bomb: '<circle cx="11" cy="14" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 8 Q17 4 20 4 M18 2 L19 5 M21 6 L18 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="12" r="1.8" fill="currentColor"/>',
   brand: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7 L12 17 M8 10 L16 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
 };
 

@@ -3,12 +3,12 @@
 // The rules live in combat.js/state.js/map.js; the drawing lives in render.js.
 
 import { cardDef } from './cards.js';
-import { endTurn, playCard, playable, startCombat, takeEvents } from './combat.js';
+import { endTurn, playCard, playable, startCombat, takeEvents, useFlask } from './combat.js';
 import { nodeById } from './map.js';
 import { renderApp } from './render.js';
 import { stageShot } from './shots.js';
 import {
-  draftChoices, gainRelic, goldReward, heal, newRun, randomEvent, randomRelic, stockShop,
+  FLASK_LIBRARY, draftChoices, gainFlask, gainRelic, goldReward, heal, newRun, randomEvent, randomRelic, stockShop,
 } from './state.js';
 import { emberBurst, flashHit, floatText, shakeStage, startEmberRain } from './fx.js';
 import { isMuted, sfx, toggleMute, wakeAudio } from './audio.js';
@@ -24,7 +24,7 @@ let toastTimer = null;
 let stagedFloats = [];
 
 if (shotName) {
-  stagedFloats = stageShot(shotName, run);
+  stagedFloats = stageShot(shotName, run, ui);
   if (run.combat) run.combat.events = [];
   stage.classList.add('shot-mode');
 }
@@ -93,6 +93,7 @@ function playEvents() {
         shakeStage(stage, 2);
         sfx('death');
         break;
+      case 'flask': floatText(stage, anchorFor('player'), FLASK_LIBRARY[event.kind].name, 'status'); sfx('heal'); break;
       case 'play': sfx('play'); break;
       case 'draw': sfx('draw'); break;
       case 'soot': toast('Soot clogs your discard pile.'); sfx('hurt'); break;
@@ -126,8 +127,9 @@ function afterCombatAction() {
       run.gold += gold;
       const relicId = combat.kind === 'elite' ? randomRelic(run) : null;
       if (relicId) gainRelic(run, relicId);
+      const flaskId = combat.kind === 'elite' ? gainFlask(run) : null;
       run.reward = {
-        kind: combat.kind, gold, relicId,
+        kind: combat.kind, gold, relicId, flaskId,
         choices: draftChoices(run, 3, combat.kind === 'elite'),
       };
       run.stats.roomsCleared += 1;
@@ -147,6 +149,9 @@ function enterRoom(node) {
   if (node.kind === 'battle' || node.kind === 'elite' || node.kind === 'boss') {
     startCombat(run, node.kind, node.row);
     run.screen = 'combat';
+    if (run.stats.roomsCleared === 0 && node.row === 0) {
+      toast('Click an Attack, then an enemy. Your 3rd card each turn is KINDLED +4 — sequence cheap cards first!');
+    }
     render();
     playEvents();
   } else if (node.kind === 'shop') {
@@ -211,6 +216,13 @@ const actions = {
     wakeAudio();
     playCard(run, combat, ui.selectedCard, index);
     afterCombatAction();
+  },
+  useFlask(index) {
+    const combat = run.combat;
+    if (!combat || ui.busy) return;
+    wakeAudio();
+    if (useFlask(run, combat, index)) afterCombatAction();
+    else sfx('click');
   },
   endTurn() {
     const combat = run.combat;
@@ -345,6 +357,8 @@ document.addEventListener('keydown', (event) => {
     actions.endTurn();
     return;
   }
+  const flaskKey = { q: 0, w: 1, r: 2 }[event.key.toLowerCase()];
+  if (flaskKey !== undefined) { actions.useFlask(flaskKey); return; }
   const digit = Number(event.key);
   if (digit >= 1 && digit <= 9) actions.clickCard(digit - 1);
   if (event.key === 'd' || event.key === 'D') actions.openDeck();

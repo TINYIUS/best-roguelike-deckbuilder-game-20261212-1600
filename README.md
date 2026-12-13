@@ -13,7 +13,12 @@ Kilnheart itself bars the top.
 Its signature system is **Kindling**: every card stokes the fire, and the third
 card you play each turn is empowered (+4 damage, Block or healing, or +1 draw).
 Sequence cheap setup cards first, watch the Kindling meter and the incoming-damage
-readout, then land the finisher exactly when it burns brightest.
+readout, then land the finisher exactly when it burns brightest. Selecting an Attack
+forecasts its exact damage on every enemy — ghost segment on the health bar, LETHAL
+called before you commit. **Retain** cards wait in hand for the right turn (Glasswing
+grows +3 damage per turn held), and a belt of one-shot **flasks** (heal, energy+draw,
+firebomb, iron draught; keys Q/W/R) can be drunk free mid-combat — elites and
+treasure refill the belt.
 
 ## Play
 
@@ -25,9 +30,10 @@ No build step and no network: `game/` is plain HTML, CSS and ES modules, every
 creature and icon is inline SVG, and all sound is synthesized live with WebAudio.
 
 - **Mouse:** click a card to play it; attack cards then ask for a target — click an enemy.
-- **Keyboard:** `1`–`9` select/play cards, `Enter` ends the turn, `D` views your deck, `Esc` cancels.
-- **Systems:** 32 cards (28 draftable) with upgrades and rarity frames, the Kindling
-  combo meter, text-labelled enemy intents with an incoming-damage readout,
+- **Keyboard:** `1`–`9` select/play cards, `Q`/`W`/`R` drink flasks, `Enter` ends the turn, `D` views your deck, `Esc` cancels.
+- **Systems:** 36 cards (32 draftable) with upgrades and rarity frames, the Kindling
+  combo meter, Retain cards that hold and grow, a flask belt, exact damage forecasts
+  with lethal calls, text-labelled enemy intents with an incoming-damage readout,
   Smolder / Exposed / Doused / Fury statuses, lasting Powers, 12 relics, 7 enemy
   kinds plus elites and a boss with summoning phases, shops with card removal,
   campfire rest-or-forge, mystery events, and a seeded map so every climb differs.

@@ -28,14 +28,14 @@ function dressMidClimb(run) {
 }
 
 /** Stage the named scene on a fresh run and return any floating text to show. */
-export function stageShot(name, run) {
+export function stageShot(name, run, ui = {}) {
   if (name === 'map') return stageMap(run);
   if (name === 'reward') return stageReward(run);
   if (name === 'boss') return stageBoss(run);
-  return stageCover(run);
+  return stageCover(run, ui);
 }
 
-function stageCover(run) {
+function stageCover(run, ui) {
   dressMidClimb(run);
   const combat = startCombat(run, 'battle', 5);
   combat.enemies = [makeEnemy(run.rng, 'kilnGolem', 5), makeEnemy(run.rng, 'sootWraith', 5)];
@@ -53,6 +53,8 @@ function stageCover(run) {
   ];
   combat.drawPile = combat.drawPile.slice(0, 9);
   combat.discardPile = [makeCard('twinFangs'), makeCard('kindle'), makeCard('smokeVeil', true)];
+  combat.exhaustPile = [makeCard('kindledSurge')];
+  ui.selectedCard = 1; // Wildfire+ raised, forecast chips live on both enemies
   combat.energy = 2;
   combat.block = 9;
   combat.kindling = 2;
@@ -61,10 +63,7 @@ function stageCover(run) {
   combat.powers.obsidian = 4;
   combat.turn = 3;
   run.screen = 'combat';
-  return [
-    { anchor: 'enemy-0', text: '-13', kind: 'damage' },
-    { anchor: 'player', text: '+9 Block', kind: 'block' },
-  ];
+  return [{ anchor: 'player', text: '+9 Block', kind: 'block' }];
 }
 
 function stageMap(run) {
@@ -87,11 +86,13 @@ function stageReward(run) {
   dressMidClimb(run);
   run.floor = 5;
   run.screen = 'reward';
+  run.flasks = ['emberTonic', 'bellowsFlask', 'firebomb'];
   run.reward = {
     kind: 'elite',
     gold: 34,
     relicId: 'glassDagger',
-    choices: [makeCard('phoenixDive'), makeCard('crownOfCinders'), makeCard('chainPyre', true)],
+    flaskId: 'firebomb',
+    choices: [makeCard('phoenixDive'), makeCard('crownOfCinders'), makeCard('glasswing', true)],
   };
   return [];
 }
@@ -112,10 +113,13 @@ function stageBoss(run) {
   imp.hp = 12;
   imp.intent = { kind: 'attack', amount: 6 };
   combat.enemies.push(imp);
+  const glasswing = makeCard('glasswing');
+  glasswing.retainBonus = 6; // held two turns: the Retain payoff, on show
   combat.hand = [
     makeCard('emberDance'), makeCard('phoenixDive'), makeCard('wildfire', true),
-    makeCard('secondWind'), makeCard('cinderChain'),
+    makeCard('secondWind'), glasswing,
   ];
+  combat.exhaustPile = [makeCard('lastLantern'), makeCard('secondDawn')];
   combat.drawPile = combat.drawPile.slice(0, 12);
   combat.discardPile = [makeCard('cinderNova'), makeCard('kindle'), makeCard('soot')];
   combat.energy = 3;

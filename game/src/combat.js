@@ -10,7 +10,7 @@
 import { cardDef, makeCard } from './cards.js';
 import { ENEMY_LIBRARY, encounterFor, makeEnemy } from './enemies.js';
 import { shuffled } from './rng.js';
-import { heal, hurtOutsideCombat } from './state.js';
+import { FLASK_LIBRARY, heal, hurtOutsideCombat } from './state.js';
 
 export const BASE_ENERGY = 3;
 export const HAND_SIZE = 5;
@@ -200,6 +200,60 @@ export function playable(combat, card) {
 }
 
 /**
+ * Forecast what a hand card would deal to one enemy if played right now: Kindling,
+ * Glasswing growth, Fury, Doused, Exposed and the Glass Dagger all folded in, the
+ * same arithmetic applyEffect will use. render.js paints it as a damage chip and a
+ * ghost segment on the enemy health bar, with LETHAL when it ends the fight.
+ */
+export function previewCardDamage(run, combat, card, enemy) {
+  const def = cardDef(card);
+  const bonus = (nextCardKindled(combat)
+    ? KINDLING_BONUS + (run.relics.includes('cinderCrown') ? 3 : 0) : 0) + (card.retainBonus || 0);
+  const dagger = def.type === 'attack' && !combat.firstAttackDone && run.relics.includes('glassDagger') ? 6 : 0;
+  let total = 0;
+  for (const effect of def.effects) {
+    if (effect.deal !== undefined) {
+      const times = effect.times || 1;
+      for (let hit = 0; hit < times; hit += 1) {
+        total += attackDamage(effect.deal + (hit === 0 ? bonus + dagger : 0), combat.statuses, enemy.statuses);
+      }
+    }
+    if (effect.dealAll !== undefined) {
+      total += attackDamage(effect.dealAll + bonus + dagger, combat.statuses, enemy.statuses);
+    }
+    if (effect.dealPlusSmolder) {
+      const [base, per] = effect.dealPlusSmolder;
+      total += attackDamage(base + bonus + dagger + per * enemy.statuses.smolder, combat.statuses, enemy.statuses);
+    }
+  }
+  const throughBlock = Math.max(0, total - enemy.block);
+  return { damage: total, throughBlock, lethal: throughBlock >= enemy.hp && total > 0 };
+}
+
+/** Drink the flask at `index` on the belt: free, instant, gone. True when drunk. */
+export function useFlask(run, combat, index) {
+  const id = run.flasks?.[index];
+  if (!id || !combat || combat.over || !FLASK_LIBRARY[id]) return false;
+  run.flasks.splice(index, 1);
+  combat.events.push({ type: 'flask', kind: id });
+  if (id === 'emberTonic') {
+    combat.events.push({ type: 'heal', who: 'player', amount: heal(run, 12) });
+  } else if (id === 'bellowsFlask') {
+    combat.energy += 1;
+    drawCards(run, combat, 2);
+  } else if (id === 'ironDraught') {
+    gainBlock(run, combat, 'player', 14);
+  } else if (id === 'firebomb') {
+    for (const enemy of combat.enemies.filter((e) => e.alive)) {
+      damageEnemy(run, combat, enemy, 12, false);
+      if (enemy.alive) addStatus(combat, enemy, 'smolder', 2);
+    }
+  }
+  checkCombatEnd(run, combat);
+  return true;
+}
+
+/**
  * Play the hand card at `handIndex` at the enemy at `targetIndex` (for cards that
  * need one). Returns true when the card was played.
  */
@@ -225,7 +279,9 @@ export function playCard(run, combat, handIndex, targetIndex = -1) {
   }
   combat.events.push({ type: 'play', cardId: card.id, kindled });
 
-  for (const effect of def.effects) applyEffect(run, combat, def, effect, target, bonus);
+  const grown = card.retainBonus || 0;
+  card.retainBonus = 0;
+  for (const effect of def.effects) applyEffect(run, combat, def, effect, target, bonus, grown);
 
   if (def.type === 'power' || def.exhaust) combat.exhaustPile.push(card);
   else combat.discardPile.push(card);
@@ -233,12 +289,12 @@ export function playCard(run, combat, handIndex, targetIndex = -1) {
   return true;
 }
 
-function applyEffect(run, combat, def, effect, target, bonus = 0) {
+function applyEffect(run, combat, def, effect, target, bonus = 0, grown = 0) {
   const living = () => combat.enemies.filter((enemy) => enemy.alive);
   if (effect.deal !== undefined) {
     const times = effect.times || 1;
     for (let hit = 0; hit < times && target.alive; hit += 1) {
-      let amount = effect.deal + (hit === 0 ? bonus : 0);
+      let amount = effect.deal + (hit === 0 ? bonus + grown : 0);
       if (def.type === 'attack' && !combat.firstAttackDone && run.relics.includes('glassDagger')) amount += 6;
       damageEnemy(run, combat, target, amount, true);
     }
@@ -252,7 +308,9 @@ function applyEffect(run, combat, def, effect, target, bonus = 0) {
   }
   if (effect.dealPlusSmolder) {
     const [base, per] = effect.dealPlusSmolder;
-    damageEnemy(run, combat, target, base + bonus + per * target.statuses.smolder, true);
+    let amount = base + bonus + grown + per * target.statuses.smolder;
+    if (!combat.firstAttackDone && run.relics.includes('glassDagger')) amount += 6;
+    damageEnemy(run, combat, target, amount, true);
     combat.firstAttackDone = true;
   }
   if (effect.block) gainBlock(run, combat, 'player', effect.block + bonus);
@@ -289,11 +347,16 @@ function addStatus(combat, enemy, kind, amount) {
 /** End the knight's turn; the enemies burn, act on their intents, and re-intend. */
 export function endTurn(run, combat) {
   if (combat.over) return;
+  const retained = [];
   for (const card of combat.hand) {
-    if (cardDef(card).ethereal) combat.exhaustPile.push(card);
-    else combat.discardPile.push(card);
+    const def = cardDef(card);
+    if (def.ethereal) combat.exhaustPile.push(card);
+    else if (def.retain) {
+      if (def.grows) card.retainBonus = (card.retainBonus || 0) + def.grows;
+      retained.push(card);
+    } else combat.discardPile.push(card);
   }
-  combat.hand = [];
+  combat.hand = retained;
   if (combat.statuses.exposed > 0) combat.statuses.exposed -= 1;
   if (combat.statuses.doused > 0) combat.statuses.doused -= 1;
   combat.events.push({ type: 'turnEnd' });

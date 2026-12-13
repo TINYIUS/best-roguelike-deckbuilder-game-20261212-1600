@@ -14,6 +14,8 @@
 //
 // Kindling (combat.js): the 3rd card each turn is empowered (+4 damage/Block/heal,
 // or +1 draw on a pure draw card), so cheap setup cards are combo pieces.
+// Retain cards stay in hand at end of turn instead of discarding: hold a big Block
+// for the turn an intent turns ugly, or let Glasswing grow while it waits.
 
 export const CARD_LIBRARY = {
   // --- the starting deck -------------------------------------------------
@@ -94,6 +96,11 @@ export const CARD_LIBRARY = {
     text: 'Gain 3 Block. Stoke Kindling.', effects: [{ block: 3 }, { kindling: 1 }],
     upgradedText: 'Gain 5 Block. Stoke Kindling.', upgradedEffects: [{ block: 5 }, { kindling: 1 }],
   },
+  ashenMemory: {
+    name: 'Ashen Memory', cost: 0, type: 'skill', rarity: 'common', target: 'self', art: 'smoke', retain: true,
+    text: 'Retain. Draw 1 card. Stoke Kindling.', effects: [{ draw: 1 }, { kindling: 1 }],
+    upgradedText: 'Retain. Draw 2 cards. Stoke Kindling.', upgradedEffects: [{ draw: 2 }, { kindling: 1 }],
+  },
 
   // --- uncommon ----------------------------------------------------------
   wildfire: {
@@ -147,6 +154,16 @@ export const CARD_LIBRARY = {
     text: 'Deal 5 damage to ALL enemies. Apply 1 Smolder to ALL.', effects: [{ dealAll: 5 }, { smolderAll: 1 }],
     upgradedText: 'Deal 7 damage to ALL enemies. Apply 2 Smolder to ALL.', upgradedEffects: [{ dealAll: 7 }, { smolderAll: 2 }],
   },
+  glasswing: {
+    name: 'Glasswing', cost: 1, type: 'attack', rarity: 'uncommon', target: 'enemy', art: 'feather', retain: true, grows: 3,
+    text: 'Retain: +3 damage each turn held. Deal 7 damage.', effects: [{ deal: 7 }],
+    upgradedText: 'Retain: +4 damage each turn held. Deal 9 damage.', upgradedEffects: [{ deal: 9 }], upgradedGrows: 4,
+  },
+  emberVault: {
+    name: 'Ember Vault', cost: 2, type: 'skill', rarity: 'uncommon', target: 'self', art: 'ward', retain: true,
+    text: 'Retain. Gain 14 Block.', effects: [{ block: 14 }],
+    upgradedText: 'Retain. Gain 18 Block.', upgradedEffects: [{ block: 18 }],
+  },
 
   // --- rare --------------------------------------------------------------
   phoenixDive: {
@@ -180,6 +197,12 @@ export const CARD_LIBRARY = {
     text: 'Power: start each turn with Kindling stoked. Gain 1 Fury.', effects: [{ fury: 1 }, { power: 'crown', amount: 1 }],
     upgradedText: 'Power: start each turn with Kindling stoked. Gain 2 Fury.', upgradedEffects: [{ fury: 2 }, { power: 'crown', amount: 1 }],
   },
+  patientPyre: {
+    name: 'Patient Pyre', cost: 1, type: 'skill', rarity: 'rare', target: 'self', art: 'pyre', retain: true,
+    text: 'Retain. Gain 2 Energy. Draw 2 cards. Exhaust.', effects: [{ energy: 2 }, { draw: 2 }], exhaust: true,
+    upgradedCost: 0,
+    upgradedText: 'Retain. Gain 2 Energy. Draw 2 cards. Exhaust.', upgradedEffects: [{ energy: 2 }, { draw: 2 }],
+  },
 
   // --- status clog -------------------------------------------------------
   soot: {
@@ -191,16 +214,16 @@ export const CARD_LIBRARY = {
 
 /** Card ids a reward or shop can offer, by rarity. */
 export const DRAFT_POOL = {
-  common: ['flareLash', 'twinFangs', 'smokeVeil', 'cinderStep', 'sparkVolley', 'bellowsBreath', 'charcoalFeast', 'scorchedEarth', 'emberWard', 'lastLantern', 'cinderChain', 'emberDance'],
-  uncommon: ['wildfire', 'moltenRiposte', 'heatMirage', 'forgeBlessing', 'obsidianSkin', 'pyreHeart', 'cinderNova', 'secondWind', 'kindledSurge', 'chainPyre'],
-  rare: ['phoenixDive', 'ashenTitan', 'heartOfTheKiln', 'secondDawn', 'executionersBrand', 'crownOfCinders'],
+  common: ['flareLash', 'twinFangs', 'smokeVeil', 'cinderStep', 'sparkVolley', 'bellowsBreath', 'charcoalFeast', 'scorchedEarth', 'emberWard', 'lastLantern', 'cinderChain', 'emberDance', 'ashenMemory'],
+  uncommon: ['wildfire', 'moltenRiposte', 'heatMirage', 'forgeBlessing', 'obsidianSkin', 'pyreHeart', 'cinderNova', 'secondWind', 'kindledSurge', 'chainPyre', 'glasswing', 'emberVault'],
+  rare: ['phoenixDive', 'ashenTitan', 'heartOfTheKiln', 'secondDawn', 'executionersBrand', 'crownOfCinders', 'patientPyre'],
 };
 
 let nextUid = 1;
 
 /** A fresh copy of a card for a deck. */
 export function makeCard(id, upgraded = false) {
-  const card = { uid: nextUid, id, upgraded };
+  const card = { uid: nextUid, id, upgraded, retainBonus: 0 };
   nextUid += 1;
   return card;
 }
@@ -214,6 +237,7 @@ export function cardDef(card) {
     cost: base.upgradedCost ?? base.cost,
     text: base.upgradedText ?? base.text,
     effects: base.upgradedEffects ?? base.effects,
+    grows: base.upgradedGrows ?? base.grows,
   };
 }
 

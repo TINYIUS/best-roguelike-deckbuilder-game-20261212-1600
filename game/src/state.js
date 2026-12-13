@@ -2,7 +2,7 @@
 // plus the small rules that change them between rooms. Combat lives in combat.js;
 // this file is everything that persists from room to room.
 
-import { DRAFT_POOL, makeCard } from './cards.js';
+import { CARD_LIBRARY, DRAFT_POOL, makeCard } from './cards.js';
 import { generateMap } from './map.js';
 import { makeRng, pick, randInt, roll, sample } from './rng.js';
 import { unownedRelics } from './relics.js';
@@ -19,6 +19,7 @@ export function newRun(seed) {
     seed, rng,
     hp: 76, maxHp: 76, gold: 75,
     deck, relics: [], featherUsed: false,
+    flasks: ['emberTonic', 'bellowsFlask'],
     map: generateMap(rng),
     currentNodeId: null, floor: 0,
     screen: 'title', combat: null, reward: null, shop: null, event: null,
@@ -60,6 +61,34 @@ export function gainRelic(run, relicId) {
     run.maxHp += 10;
     heal(run, 10);
   }
+}
+
+/** Flasks: one-shot bottles on the belt, drunk mid-combat for free (keys Q/W/R).
+ *  Elites and treasure refill the belt, up to three. combat.js pours them. */
+export const FLASK_LIBRARY = {
+  emberTonic: { name: 'Ember Tonic', art: 'flask', short: 'Heal 12', text: 'Heal 12 HP.' },
+  bellowsFlask: { name: 'Bellows Flask', art: 'bellows', short: 'Energy + Draw', text: 'Gain 1 Energy. Draw 2 cards.' },
+  firebomb: { name: 'Firebomb', art: 'bomb', short: '12 to ALL', text: 'Deal 12 damage to ALL enemies. Apply 2 Smolder to ALL.' },
+  ironDraught: { name: 'Iron Draught', art: 'ward', short: 'Block 14', text: 'Gain 14 Block.' },
+};
+
+/** Add a random flask if the belt has room. Returns its id, or null when full. */
+export function gainFlask(run) {
+  if (!run.flasks) run.flasks = [];
+  if (run.flasks.length >= 3) return null;
+  const id = pick(run.rng, Object.keys(FLASK_LIBRARY));
+  run.flasks.push(id);
+  return id;
+}
+
+/** Deck composition for the map/reward panels: how the build leans. */
+export function deckComposition(run) {
+  const counts = { attack: 0, skill: 0, power: 0 };
+  for (const card of run.deck) {
+    const type = CARD_LIBRARY[card.id]?.type;
+    counts[type === 'attack' || type === 'power' ? type : 'skill'] += 1;
+  }
+  return counts;
 }
 
 /** A relic the knight does not own, or null when the shelf is empty. */

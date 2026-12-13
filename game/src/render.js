@@ -4,39 +4,61 @@
 
 import { ART_DEFS, creatureSvg, iconSvg } from './art.js';
 import { cardDef, cardName } from './cards.js';
-import { incomingDamage, intentView, nextCardKindled, playable } from './combat.js';
+import { incomingDamage, intentView, nextCardKindled, playable, previewCardDamage } from './combat.js';
+import { FLASK_LIBRARY, deckComposition } from './state.js';
 import { ROOM_KINDS, nodeById, reachableNodes } from './map.js';
 import { RELIC_LIBRARY } from './relics.js';
 import { isMuted } from './audio.js';
 
 const SPIRE_BACKDROP = `<svg class="spire-silhouette" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <circle cx="1146" cy="104" r="40" fill="#ffe9bb" opacity="0.92"/>
+  <circle cx="1146" cy="104" r="42" fill="#ffe9bb" opacity="0.95"/>
   <circle cx="1132" cy="92" r="8" fill="#e8c898" opacity="0.55"/>
   <circle cx="1158" cy="118" r="6" fill="#e8c898" opacity="0.45"/>
-  <circle cx="1146" cy="104" r="72" fill="#ff9a3c" opacity="0.16"/>
-  <circle cx="1146" cy="104" r="112" fill="#ff7a1a" opacity="0.07"/>
+  <circle cx="1146" cy="104" r="76" fill="#ff9a3c" opacity="0.17"/>
+  <circle cx="1146" cy="104" r="118" fill="#ff7a1a" opacity="0.08"/>
   <g fill="#ffe9bb">
-    <circle cx="90" cy="80" r="2.4" opacity="0.8"/><circle cx="210" cy="150" r="1.8" opacity="0.6"/>
-    <circle cx="340" cy="70" r="2.2" opacity="0.7"/><circle cx="470" cy="130" r="1.6" opacity="0.5"/>
-    <circle cx="700" cy="66" r="2.2" opacity="0.7"/><circle cx="830" cy="150" r="1.7" opacity="0.55"/>
-    <circle cx="1200" cy="230" r="2" opacity="0.6"/><circle cx="60" cy="250" r="1.7" opacity="0.5"/>
-    <circle cx="560" cy="52" r="1.6" opacity="0.6"/><circle cx="940" cy="60" r="1.8" opacity="0.6"/>
+    <circle cx="90" cy="80" r="2.4" opacity="0.85"/><circle cx="210" cy="150" r="1.8" opacity="0.65"/>
+    <circle cx="340" cy="70" r="2.2" opacity="0.75"/><circle cx="470" cy="130" r="1.6" opacity="0.55"/>
+    <circle cx="700" cy="66" r="2.2" opacity="0.75"/><circle cx="830" cy="150" r="1.7" opacity="0.6"/>
+    <circle cx="1200" cy="230" r="2" opacity="0.65"/><circle cx="60" cy="250" r="1.7" opacity="0.55"/>
+    <circle cx="560" cy="52" r="1.6" opacity="0.65"/><circle cx="940" cy="60" r="1.8" opacity="0.65"/>
+    <circle cx="150" cy="320" r="1.6" opacity="0.45"/><circle cx="1060" cy="330" r="1.7" opacity="0.45"/>
   </g>
-  <path d="M0 800 L0 540 L80 500 L118 350 L152 500 L238 548 L272 410 L312 548 L430 596 L478 452 L528 596 L760 596 L806 470 L852 596 L1280 580 L1280 800 Z" fill="#1a0e20"/>
-  <path d="M420 800 L456 400 L500 196 L544 400 L584 800 Z" fill="#120818"/>
-  <path d="M456 400 L500 196 L544 400 L528 400 L500 262 L472 400 Z" fill="#241028"/>
-  <circle cx="500" cy="196" r="16" fill="#ffb84d"/>
-  <circle cx="500" cy="196" r="44" fill="#ff8a3c" opacity="0.28"/>
+  <path d="M0 800 L0 540 L80 500 L118 350 L152 500 L238 548 L272 410 L312 548 L430 596 L478 452 L528 596 L760 596 L806 470 L852 596 L1280 580 L1280 800 Z" fill="#20122a"/>
+  <path d="M416 800 L452 396 L500 186 L548 396 L588 800 Z" fill="#150c20"/>
+  <path d="M452 396 L500 186 L548 396 L530 396 L500 256 L470 396 Z" fill="#2e1838"/>
+  <circle cx="500" cy="186" r="17" fill="#ffb84d"/>
+  <circle cx="500" cy="186" r="48" fill="#ff8a3c" opacity="0.3"/>
   <g fill="#ffb84d">
-    <rect x="486" y="330" width="9" height="14" rx="4" opacity="0.9"/><rect x="506" y="330" width="9" height="14" rx="4" opacity="0.7"/>
-    <rect x="478" y="430" width="9" height="14" rx="4" opacity="0.65"/><rect x="514" y="430" width="9" height="14" rx="4" opacity="0.9"/>
-    <rect x="496" y="530" width="10" height="16" rx="5" opacity="0.8"/>
-    <rect x="104" y="452" width="8" height="12" rx="4" opacity="0.55"/><rect x="258" y="492" width="8" height="12" rx="4" opacity="0.5"/>
-    <rect x="1028" y="470" width="8" height="12" rx="4" opacity="0.55"/><rect x="1164" y="500" width="8" height="12" rx="4" opacity="0.45"/>
+    <rect x="485" y="322" width="10" height="17" rx="5" opacity="0.95"/><rect x="507" y="322" width="10" height="17" rx="5" opacity="0.75"/>
+    <rect x="476" y="424" width="10" height="17" rx="5" opacity="0.7"/><rect x="515" y="424" width="10" height="17" rx="5" opacity="0.95"/>
+    <rect x="495" y="526" width="11" height="19" rx="5" opacity="0.85"/>
+    <rect x="102" y="448" width="9" height="14" rx="4" opacity="0.6"/><rect x="256" y="488" width="9" height="14" rx="4" opacity="0.55"/>
+    <rect x="1026" y="466" width="9" height="14" rx="4" opacity="0.6"/><rect x="1162" y="496" width="9" height="14" rx="4" opacity="0.5"/>
   </g>
-  <path d="M0 800 L0 668 Q320 622 640 656 Q960 690 1280 640 L1280 800 Z" fill="#170a12"/>
-  <path d="M120 716 Q300 692 470 712 M760 724 Q940 700 1140 720" stroke="#ff7a1a" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.5"/>
-  <path d="M240 752 Q420 732 600 750 M700 760 Q900 740 1080 756" stroke="#e85d1f" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.38"/>
+  <g opacity="0.85">
+    <path d="M96 150 L96 268 L120 254 L144 268 L144 150 Z" fill="#6e1f18"/>
+    <path d="M96 150 L144 150 L144 164 L96 164 Z" fill="#ffb84d"/>
+    <circle cx="120" cy="206" r="15" fill="none" stroke="#ffd98a" stroke-width="3"/>
+    <path d="M120 194 Q128 206 120 218 Q112 206 120 194 Z" fill="#ffb84d"/>
+  </g>
+  <g stroke="#8a6a7a" stroke-width="2.5" opacity="0.8">
+    <path d="M64 56 L64 118 M1216 56 L1216 132" stroke-dasharray="5 5"/>
+  </g>
+  <circle cx="64" cy="140" r="30" fill="#ffb84d" opacity="0.22"/>
+  <rect x="52" y="120" width="24" height="36" rx="5" fill="#241a26" stroke="#ffb84d" stroke-width="2.5"/>
+  <circle cx="64" cy="138" r="8" fill="#ffd98a"/>
+  <circle cx="1216" cy="156" r="30" fill="#ffb84d" opacity="0.2"/>
+  <rect x="1204" y="136" width="24" height="36" rx="5" fill="#241a26" stroke="#ffb84d" stroke-width="2.5"/>
+  <circle cx="1216" cy="154" r="8" fill="#ffd98a"/>
+  <path d="M0 800 L0 664 Q320 618 640 652 Q960 686 1280 636 L1280 800 Z" fill="#1d0e18"/>
+  <path d="M0 700 Q340 664 660 692 Q980 718 1280 682 L1280 800 L0 800 Z" fill="#160a12"/>
+  <path d="M96 722 Q300 696 486 716 M736 730 Q940 706 1164 726" stroke="#ff7a1a" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.6"/>
+  <path d="M220 758 Q420 736 620 754 M700 766 Q920 744 1100 760" stroke="#e85d1f" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.45"/>
+  <g fill="#ffb84d" opacity="0.75">
+    <circle cx="150" cy="700" r="3"/><circle cx="560" cy="716" r="2.6"/><circle cx="880" cy="704" r="3"/>
+    <circle cx="1180" cy="700" r="2.6"/><circle cx="360" cy="742" r="2.4"/><circle cx="1020" cy="746" r="2.4"/>
+  </g>
 </svg>`;
 
 function el(html) {
@@ -45,9 +67,10 @@ function el(html) {
   return holder.firstElementChild;
 }
 
-function hpBar(hp, maxHp) {
+function hpBar(hp, maxHp, forecastThrough = 0) {
   const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
-  return `<div class="hp-bar"><div class="hp-fill" style="width:${pct}%"></div></div>`;
+  const ghost = Math.max(0, Math.min(pct, (forecastThrough / maxHp) * 100));
+  return `<div class="hp-bar"><div class="hp-fill" style="width:${pct}%"></div>${ghost > 0 ? `<div class="hp-ghost" style="width:${ghost}%"></div>` : ''}</div>`;
 }
 
 function statusChips(statuses, powers = null) {
@@ -81,12 +104,14 @@ export function cardElement(card, options = {}) {
   classes.push(`type-${def.type}`);
   const cost = def.cost < 0 ? '–' : def.cost;
   const keywords = [];
+  if (def.retain) keywords.push('Retain');
   if (def.exhaust) keywords.push('Exhaust');
   if (def.ethereal) keywords.push('Ethereal');
   if (card.upgraded) keywords.push('Upgraded');
   const node = el(`<div class="${classes.join(' ')}" role="button" aria-label="${cardName(card)}">
     <div class="card-cost ${options.playable === false && mode === 'hand' ? 'unpayable' : ''}">${cost}</div>
     ${options.kindled ? '<div class="kindled-badge">KINDLED +4</div>' : ''}
+    ${card.retainBonus > 0 ? `<div class="grown-badge">+${card.retainBonus} GROWN</div>` : ''}
     <div class="card-name">${cardName(card)}</div>
     <div class="card-art"><span class="art-halo"></span>${iconSvg(def.art, mode === 'choice' ? 68 : 54)}<span class="rarity-gem rarity-gem-${def.rarity}"></span></div>
     <div class="card-type">${def.type}${mode === 'choice' ? ` · ${def.rarity}` : ''}</div>
@@ -97,7 +122,7 @@ export function cardElement(card, options = {}) {
   if (options.fan) {
     const { index, count } = options.fan;
     const offset = index - (count - 1) / 2;
-    node.style.transform = `rotate(${offset * 3.6}deg) translateY(${Math.abs(offset) * 5}px)`;
+    node.style.transform = `rotate(${offset * 2.3}deg) translateY(${Math.abs(offset) * 4}px)`;
     node.style.zIndex = String(10 + index);
   }
   if (options.onClick) node.addEventListener('click', options.onClick);
@@ -109,15 +134,23 @@ function topBar(run, actions) {
     const relic = RELIC_LIBRARY[id];
     return `<div class="relic-badge" title="${relic.name}: ${relic.text}">${iconSvg(relic.art, 21)}</div>`;
   }).join('');
+  const flasks = (run.flasks || []).map((id, index) => {
+    const flask = FLASK_LIBRARY[id];
+    return `<button class="flask-btn" data-flask="${index}" title="${flask.name}: ${flask.text} (key ${'QWR'[index] || ''}, free, once)">${iconSvg(flask.art, 18)}<span>${flask.short}</span></button>`;
+  }).join('');
   const bar = el(`<div class="topbar">
     <div class="brand">EMBERFALL</div>
     <div class="hp-chip">${iconSvg('heart', 20)} ${run.hp}/${run.maxHp} ${hpBar(run.hp, run.maxHp)}</div>
     <div class="gold-chip">${iconSvg('coin', 20)} ${run.gold}</div>
     <div class="floor-chip">Floor ${Math.max(1, run.floor)} of 9 · Deck ${run.deck.length}</div>
+    <div class="flask-row">${flasks}</div>
     <div class="relic-row">${relics}</div>
     <button class="top-btn" data-act="deck">${iconSvg('deck', 17)} Deck</button>
     <button class="top-btn" data-act="mute">${isMuted() ? 'Sound off' : 'Sound on'}</button>
   </div>`);
+  bar.querySelectorAll('[data-flask]').forEach((btn) => {
+    btn.addEventListener('click', () => actions.useFlask(Number(btn.dataset.flask)));
+  });
   bar.querySelector('[data-act="deck"]').addEventListener('click', actions.openDeck);
   bar.querySelector('[data-act="mute"]').addEventListener('click', actions.toggleMute);
   return bar;
@@ -130,16 +163,19 @@ function fighterElement(run, combat, who, enemy, index, ui, actions) {
   const block = isPlayer ? combat.block : enemy.block;
   const name = isPlayer ? 'The Cinder Knight' : enemy.name;
   const art = isPlayer ? 'hero' : enemy.art;
-  const targetable = !isPlayer && enemy.alive && ui.selectedCard !== null
-    && cardDef(combat.hand[ui.selectedCard]).target === 'enemy';
+  const selected = ui.selectedCard !== null ? combat.hand[ui.selectedCard] : null;
+  const targetable = !isPlayer && enemy.alive && selected
+    && cardDef(selected).target === 'enemy';
+  const forecast = targetable ? previewCardDamage(run, combat, selected, enemy) : null;
   const node = el(`<div class="fighter ${isPlayer ? '' : enemy.boss ? 'boss' : enemy.elite ? 'elite' : ''} ${!isPlayer && !enemy.alive ? 'dead' : ''} ${targetable ? 'targetable' : ''}" data-anchor="${isPlayer ? 'player' : `enemy-${index}`}">
     ${!isPlayer && enemy.alive ? intentBubble(enemy) : ''}
+    ${forecast && forecast.damage > 0 ? `<div class="forecast-chip ${forecast.lethal ? 'lethal' : ''}">${cardName(selected)} → ${forecast.damage} dmg${forecast.lethal ? ' · LETHAL' : ''}</div>` : ''}
     ${creatureSvg(art)}
     <div class="shadow"></div>
     <div class="fighter-name">${name}</div>
     <div class="fighter-hp">
       ${block > 0 ? `<span class="block-badge">${iconSvg('shield', 16)} ${block}</span>` : ''}
-      ${hpBar(hp, maxHp)}
+      ${hpBar(hp, maxHp, forecast ? forecast.throughBlock : 0)}
       <span class="hp-num">${hp}/${maxHp}</span>
     </div>
     ${statusChips(isPlayer ? combat.statuses : enemy.statuses, isPlayer ? combat.powers : null)}
@@ -199,7 +235,10 @@ function combatScreen(run, ui, actions) {
     }));
   });
   zone.appendChild(hand);
-  zone.appendChild(el(`<div class="pile" title="Discard pile">${iconSvg('discard', 22)}<div class="pile-count">${combat.discardPile.length}</div><div class="pile-word">Discard</div></div>`));
+  const piles = el('<div class="pile-stack"></div>');
+  piles.appendChild(el(`<div class="pile" title="Discard pile">${iconSvg('discard', 20)}<div class="pile-count">${combat.discardPile.length}</div><div class="pile-word">Discard</div></div>`));
+  piles.appendChild(el(`<div class="pile exhaust-pile" title="Exhausted cards are gone for this fight">${iconSvg('soot', 17)}<span class="exhaust-count">${combat.exhaustPile.length} exhausted</span></div>`));
+  zone.appendChild(piles);
   const endBtn = el('<button class="end-turn-btn">End Turn ⏎</button>');
   endBtn.addEventListener('click', actions.endTurn);
   zone.appendChild(endBtn);
@@ -244,15 +283,22 @@ function mapScreen(run, ui, actions) {
     <p class="map-hint">${run.currentNodeId === null
       ? 'Choose your first room. Every road climbs to the Kilnheart — pick the dangers your deck can answer.'
       : 'The way up is lit. Choose the next room: rest and mend, shop and sharpen, or fight and grow stronger.'}</p>
-    <div class="map-legend"><h4>Rooms</h4>
-      ${Object.values(ROOM_KINDS).map((kind) => `<div class="legend-row">${iconSvg(kind.icon, 21)} ${kind.label}</div>`).join('')}
-    </div>
+    <div class="map-legend"><h4>Rooms</h4><div class="legend-grid">
+      ${Object.values(ROOM_KINDS).map((kind) => `<div class="legend-row">${iconSvg(kind.icon, 20)} ${kind.label}</div>`).join('')}
+    </div></div>
     <div class="map-legend"><h4>The climb</h4>
-      <div class="legend-row">${iconSvg('flame', 21)} Kindling: 3rd card empowered</div>
+      <div class="legend-row">${iconSvg('flame', 21)} Kindling: 3rd card empowered +4</div>
+      <div class="legend-row">${iconSvg('feather', 21)} Retain cards stay in hand</div>
       <div class="legend-row">${iconSvg('skull', 21)} Elites drop relics</div>
       <div class="legend-row">${iconSvg('crown', 21)} Boss on floor 9</div>
     </div>
-    <p class="map-hint">Deck ${run.deck.length} cards · ${run.relics.length} relics · ${run.gold} gold · HP ${run.hp}/${run.maxHp}</p>
+    <div class="map-legend"><h4>Your build</h4>
+      ${(() => { const c = deckComposition(run); const total = Math.max(1, run.deck.length); return `
+      <div class="build-row"><span>Attacks ${c.attack}</span><div class="build-bar"><div class="build-fill attack" style="width:${(c.attack / total) * 100}%"></div></div></div>
+      <div class="build-row"><span>Skills ${c.skill}</span><div class="build-bar"><div class="build-fill skill" style="width:${(c.skill / total) * 100}%"></div></div></div>
+      <div class="build-row"><span>Powers ${c.power}</span><div class="build-bar"><div class="build-fill power" style="width:${(c.power / total) * 100}%"></div></div></div>`; })()}
+      <div class="legend-row">${iconSvg('flask', 20)} ${(run.flasks || []).length} flasks on your belt (Q/W/R)</div>
+    </div>
   </div>`);
   wrap.appendChild(side);
   screen.appendChild(wrap);
@@ -268,6 +314,8 @@ function rewardScreen(run, ui, actions) {
     <div class="panel-sub">The ash settles. Choose a card for your deck — or leave it in the cinders.</div>
     <div class="reward-gold">${iconSvg('coin', 22)} +${reward.gold} gold${reward.relicId ? ` &nbsp;·&nbsp; ${iconSvg(RELIC_LIBRARY[reward.relicId].art, 22)} Relic: ${RELIC_LIBRARY[reward.relicId].name}` : ''}</div>
     ${reward.relicId ? `<div class="relic-banner">${iconSvg(RELIC_LIBRARY[reward.relicId].art, 30)}<span><b>${RELIC_LIBRARY[reward.relicId].name}</b> — ${RELIC_LIBRARY[reward.relicId].text}</span></div>` : ''}
+    ${reward.flaskId ? `<div class="flask-banner">${iconSvg(FLASK_LIBRARY[reward.flaskId].art, 26)}<span>Flask refilled: <b>${FLASK_LIBRARY[reward.flaskId].name}</b> — ${FLASK_LIBRARY[reward.flaskId].text}</span></div>` : ''}
+    ${(() => { const c = deckComposition(run); return `<div class="build-strip">Your deck: ${run.deck.length} cards · ${c.attack} Attacks · ${c.skill} Skills · ${c.power} Powers · ${(run.flasks || []).length} flasks</div>`; })()}
   </div>`);
   const row = el('<div class="choice-row"></div>');
   reward.choices.forEach((card) => {
@@ -371,6 +419,7 @@ function treasureScreen(run, ui, actions) {
     <div class="panel-sub">An iron chest, warm to the touch. Inside, the climb provides.</div>
     <div class="event-art" style="display:grid;place-items:center;color:#ffd98a">${iconSvg('chest', 150)}</div>
     <div class="reward-gold">${iconSvg('coin', 22)} +${reward.gold} gold${relic ? ` &nbsp;·&nbsp; ${iconSvg(relic.art, 22)} ${relic.name} — ${relic.text}` : ''}</div>
+    ${reward.flaskId ? `<div class="flask-banner">${iconSvg(FLASK_LIBRARY[reward.flaskId].art, 26)}<span>Flask refilled: <b>${FLASK_LIBRARY[reward.flaskId].name}</b> — ${FLASK_LIBRARY[reward.flaskId].text}</span></div>` : ''}
   </div>`);
   const take = el('<button class="panel-btn">Take it and climb on</button>');
   take.addEventListener('click', actions.leaveRoom);
@@ -394,7 +443,7 @@ function titleScreen(run, ui, actions) {
   screen.appendChild(el(`<div class="how-to">
     <div class="how-card"><h3>${iconSvg('deck', 19)} Build your deck</h3><p>Win fights to draft new cards. Rest to heal or forge an upgrade; burn weak cards at the market.</p></div>
     <div class="how-card"><h3>${iconSvg('flame', 19)} Stoke the Kindling</h3><p>Every 3rd card each turn is empowered +4. Read enemy intents, sequence cheap cards first, then land the finisher.</p></div>
-    <div class="how-card"><h3>${iconSvg('crown', 19)} Reach the Kilnheart</h3><p>Choose your road up the map — elites guard relics, and the boss waits at the burning top.</p></div>
+    <div class="how-card"><h3>${iconSvg('crown', 19)} Reach the Kilnheart</h3><p>Choose your road up the map — elites guard relics and refill your flasks (Q/W/R, free). Retain cards wait in hand for the right turn; the forecast shows lethal before you commit.</p></div>
   </div>`));
   return screen;
 }
